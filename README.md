@@ -39,6 +39,13 @@ Isso regenera o `vesper.js`. Faça commit dos dois.
 - Faça uma coisa por vez e mande logo (`git add`, `git commit`, `git push`) para não acumular conflito.
 - Para mudanças grandes, use uma branch e abra um pull request.
 
-## Multiplayer
+## Multiplayer (sem login)
 
-Dentro do Claude o jogo usa a sala ao vivo do próprio Claude. Fora dele (GitHub Pages) essa conexão não existe, então hoje o jogo roda só no modo solo com bots. A troca por conexão direta entre navegadores (PeerJS) está planejada para o multiplayer funcionar no GitHub Pages sem login.
+No GitHub Pages o jogo usa conexão direta entre navegadores (WebRTC, pela biblioteca PeerJS), em `peer-room.js`:
+
+- O saguão e cada sala são uma "estrela": o primeiro que chega vira o centro e repassa os dados para os outros. Se ele sair, quem sobrou assume sozinho em cerca de 1 segundo.
+- Não precisa de conta nem de servidor próprio; o PeerJS só ajuda os navegadores a se acharem.
+- Em algumas redes muito fechadas (empresa, faculdade, alguns 4G) a conexão direta pode não abrir.
+- Dentro do Claude o `peer-room.js` se desliga e vale a sala ao vivo do próprio Claude.
+
+Para testar com um servidor PeerJS local: `index.html?peerhost=127.0.0.1:9000` (e `&peerdebug=1` mostra o passo a passo no console).

@@ -86,6 +86,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#15171a;color:var(--in
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="vchar.js"></script>
 <script src="vesper.js"></script>
+<script src="peer-room.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1129,7 +1130,7 @@ function adoptCfg(a){const c=readCfg(a);if(!c)return;const ch=c.m!==CFG.m||c.mx!
  if(ch||!was){markWL();if(!wOK(cwi))equip(firstOK());if(CFG.m==='d'&&me.joined&&pl.team!=='D')pl.team='D';if(CFG.m!=='d'&&pl.team==='D'){pl.team='';me.joined=false;me.alive=false;}showInRoom();updateNet();}}
 function markWL(){[...WL.children].forEach((d,k)=>d.classList.toggle('off',!wOK(k)));}
 function updateNet(){const n=humanCount();let t;
- if(!inRoom){let o=0;try{if(LOBBY)o=LOBBY.peers().filter(p=>!p.isMe&&p.kind==='viewer').length;}catch(e){}t=net==='off'?'Multiplayer indisponível nesta tela: aqui só dá pra jogar sozinho com bots. Pra jogar junto, cada um precisa abrir logado no Claude e ter sido convidado pelo e-mail no botão Compartilhar (link público não conecta).':net==='wait'?'Conectando…':(o?'No saguão agora: você e mais '+o+(o>1?' jogadores.':' jogador.'):'No saguão agora: só você. Quem abrir o jogo logado e convidado aparece aqui.');}
+ if(!inRoom){let o=0;try{if(LOBBY)o=LOBBY.peers().filter(p=>!p.isMe&&p.kind==='viewer').length;}catch(e){}t=net==='off'?'Sem conexão multiplayer agora (a rede pode estar bloqueando). Dá pra jogar sozinho com bots; tenta recarregar a página.':net==='wait'?'Conectando…':(o?'No saguão agora: você e mais '+o+(o>1?' jogadores.':' jogador.'):'No saguão agora: só você. Quem abrir o link do jogo aparece aqui.');}
  else{const others=[...ents.values()].map(e=>e.name||'Jogador');t='Sala '+CFG.n+' · '+MODEN[CFG.m]+' · '+MODED[CFG.m]+'. '+(others.length?'Aqui: você, '+others.slice(0,8).join(', ')+'.':'Só você por enquanto.')+(CFG.b?' Bots completam até '+CFG.mx+'.':' Sem bots.');}
  setText($('netm'),t);setText($('net'),inRoom?('Sala '+CFG.n+' · '+MODEN[CFG.m]+' · '+n+'/'+CFG.mx):net==='off'?'○ Offline':'… conectando');
  if(!inRoom)return;
