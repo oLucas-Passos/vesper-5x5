@@ -1,0 +1,19 @@
+/* Vida, munição, lista de armas, mira, teclas e FPS */
+.hud{position:fixed;inset:0;pointer-events:none;user-select:none;font-family:Rajdhani,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.hp{position:absolute;left:28px;bottom:22px;display:flex;align-items:center;gap:14px;padding:8px 18px;background:linear-gradient(90deg,rgba(10,12,14,.62),rgba(10,12,14,.25));border-radius:4px;font:700 34px/1 Rajdhani,sans-serif}
+.hp svg{width:24px;height:24px}
+.bar{width:92px;height:6px;background:rgba(255,255,255,.18);border-radius:1px;overflow:hidden}.bar i{display:block;height:100%;background:#f2f3f5}
+.hp .sp{width:22px}
+.am{position:absolute;right:28px;bottom:22px;display:flex;align-items:baseline;gap:8px;padding:8px 18px;background:linear-gradient(270deg,rgba(10,12,14,.62),rgba(10,12,14,.25));border-radius:4px;font:700 40px/1 Rajdhani,sans-serif;font-variant-numeric:tabular-nums}
+.am small{font-size:22px;color:#cfd3da}.am svg{width:30px;height:22px;align-self:center}
+#wl{position:absolute;right:30px;bottom:116px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;opacity:0;transition:opacity .35s;font:600 12px Rubik,sans-serif;color:#cfd3da;pointer-events:none}#wl div{background:rgba(10,12,14,.55);padding:4px 9px;border-radius:3px;white-space:nowrap}#wl b{font:700 12px Rajdhani,sans-serif;color:#9aa0a8;margin-right:6px}#wl div.on{background:rgba(205,38,30,.88);color:#fff}#wl div.on b{color:#fff}
+.wn{position:absolute;right:30px;bottom:84px;font:600 16px Rajdhani,sans-serif;letter-spacing:.06em;color:#d9dce2}
+.rel{position:absolute;left:50%;top:62%;transform:translateX(-50%);font:600 16px Rajdhani,sans-serif;letter-spacing:.08em;color:#ffd166}
+.keys{position:absolute;left:24px;top:20px;display:flex;flex-wrap:wrap;gap:6px 14px;max-width:min(560px,70vw);font:600 14px Rubik,sans-serif;color:#dfe2e8;background:rgba(10,12,14,.5);padding:8px 12px;border-radius:4px}
+.keys b{font:700 13px Rajdhani,sans-serif;background:#eceef2;color:#111;border-radius:2px;padding:0 6px;margin-right:5px}
+.fps{position:absolute;right:20px;top:18px;display:flex;align-items:center;gap:7px;font:600 13px Rubik,sans-serif;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.5);padding:2px 9px;border-radius:3px}
+.fps i{width:8px;height:8px;border-radius:50%;background:var(--fc,#4fe07a)}.fps span{color:var(--mute)}
+.xh{position:absolute;left:50%;top:50%;--g:5px;transition:opacity .1s}
+.xh i{position:absolute;background:rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.xh i:nth-child(1){width:2px;height:6px;left:-1px;top:calc(-6px - var(--g))}.xh i:nth-child(2){width:2px;height:6px;left:-1px;top:var(--g)}
+.xh i:nth-child(3){height:2px;width:6px;top:-1px;left:calc(-6px - var(--g))}.xh i:nth-child(4){height:2px;width:6px;top:-1px;left:var(--g)}

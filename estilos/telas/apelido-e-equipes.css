@@ -1,0 +1,5 @@
+/* Campo de apelido e botões de equipe */
+.card input#nick{display:block;width:100%;margin:0 0 10px;font:500 16px Rubik,sans-serif;background:#1d2024;color:#eef0f2;border:1px solid #3a3f46;border-radius:3px;padding:9px 10px}
+.team:empty{display:none}
+.keys{left:50%!important;top:auto!important;bottom:22px;transform:translateX(-50%);max-width:min(520px,44vw)!important;justify-content:center;transition:opacity 1s}.keys.off{opacity:0}
+.card .teams button small{display:block;font:600 13px Rubik,sans-serif;letter-spacing:0;opacity:.85}

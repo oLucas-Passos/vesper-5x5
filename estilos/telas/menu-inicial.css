@@ -1,0 +1,10 @@
+/* Cartão inicial (VESPER) e botões */
+.start{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(80% 70% at 50% 50%,rgba(8,9,11,.35),rgba(8,9,11,.85))}
+.card{max-height:96vh;overflow-y:auto;width:min(460px,100%);background:rgba(14,15,18,.9);border-top:2px solid var(--red);border-radius:0 0 6px 6px;padding:24px 26px}
+.card h1{margin:0 0 6px;font:700 40px/1 Rajdhani,sans-serif;letter-spacing:.04em}
+.card p{margin:0 0 14px;color:#cfd3da}
+.card button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;text-align:center;padding:12px;min-height:48px;border-radius:3px;background:linear-gradient(90deg,#c41e24,#9c171c);font:700 20px Rajdhani,sans-serif;letter-spacing:.08em}
+.card button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.small{font-size:13px;color:var(--mute);margin:10px 0 0}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}.card .teams button{background:linear-gradient(90deg,#2a5cc4,#1d4296);font-size:18px}.card .teams button.b{background:linear-gradient(90deg,#c41e24,#9c171c)}
+.card .ghost{background:transparent;border:1px solid #555a62;margin-top:8px;font-size:16px;min-height:40px;padding:8px}#gfx{margin-top:10px;display:grid;gap:7px;font:600 13px Rubik,sans-serif;color:#cfd3da}#gfx label{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:8px}#gfx select,#gfx input{font:500 14px Rubik,sans-serif;background:#1d2024;color:#eef0f2;border:1px solid #3a3f46;border-radius:3px;padding:6px;min-height:34px}#gfx b{font-weight:600;color:#fff;min-width:44px;text-align:right}#gfx .rs span{display:flex;align-items:center;gap:8px}#gfx .rs input{flex:1;min-width:0;padding:0}.gp{display:flex;flex-wrap:wrap;gap:5px}.gp button{all:unset;cursor:pointer;font:600 13px Rubik,sans-serif;padding:7px 10px;border-radius:3px;background:#24282d;color:#dfe2e8}.gp button.on{background:#c41e24;color:#fff}.toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);font:600 15px Rubik,sans-serif;background:rgba(10,12,14,.75);padding:6px 14px;border-radius:3px;opacity:0;transition:opacity .4s;white-space:nowrap}

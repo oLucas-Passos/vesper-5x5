@@ -1,0 +1,13 @@
+/* Cores, fonte e tela cheia */
+/*
+VOICE: curto e direto, jeito de HUD de jogo de tiro moderno
+IDEA: um bairro europeu fictício às 17h30, visto em primeira pessoa
+PICTURE: a arma e os braços em primeira pessoa, grandes, dentro da sala
+COLOUR and TYPE: concreto frio, vermelho de parede, luz âmbar; Rajdhani nos números, Rubik no texto
+LAYOUT: tela cheia; vida/colete embaixo à esquerda, munição embaixo à direita, dicas no topo
+*/
+:root{color-scheme:dark;--ink:#f2f3f5;--mute:#a7abb3;--red:#e0262c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#15171a;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
