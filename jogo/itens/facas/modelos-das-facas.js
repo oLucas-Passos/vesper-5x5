@@ -25,10 +25,10 @@ const straightB=(L,sp,ed,t0,gr)=>bladeGeo(bladeFn(30,s=>({s:[s*L,sp(s)],e:[s*L,e
 function curvedB(sp,ed,t0,gr){const cs=new THREE.SplineCurve(sp.map(p=>new THREE.Vector2(p[0],p[1]))),ce=new THREE.SplineCurve(ed.map(p=>new THREE.Vector2(p[0],p[1])));
  return bladeGeo(bladeFn(36,s=>{const a=cs.getPoint(s),b=ce.getPoint(s);return{s:[a.y,a.x],e:[b.y,b.x],t:t0*(1-.72*Math.pow(s,1.3))};}),gr);}
 /* contorno no plano y-z ([z,y]) extrudado na espessura x, com cantos arredondados */
-function sideExt(pts,th,bev,holes){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]);sh.closePath();
+function sideExt(pts,th,bev,holes,raw){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]);sh.closePath();
  for(const h of holes||[]){const p=new THREE.Path();p.moveTo(h[0][0],h[0][1]);for(let i=1;i<h.length;i++)p.lineTo(h[i][0],h[i][1]);p.closePath();sh.holes.push(p);}
  const b=Math.min(bev,th/2.2),g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(1e-4,th-2*b),bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:8});
- g.translate(0,0,-(th-2*b)/2);g.rotateY(-Math.PI/2);return boxProjUV(g);}
+ g.translate(0,0,-(th-2*b)/2);g.rotateY(-Math.PI/2);return raw?g:boxProjUV(g);}
 /* cabo: de y0 (topo) até y1 (fundo); costas (lado do lombo) e frente (lado dos dedos) como funções de s (0 topo, 1 fundo) */
 function handleGeo(y0,y1,back,front,th,bev,holes){const n=26,A=[],B=[];for(let i=0;i<=n;i++){const s=i/n,y=y0+(y1-y0)*s;A.push([back(s),y]);B.push([front(s),y]);}return sideExt(A.concat(B.reverse()),th,bev,holes);}
 const grooves=(s,k,d)=>s>.06&&s<.82?-d*Math.pow(Math.sin(Math.PI*(s-.06)/.76*k),2):0;
@@ -36,6 +36,12 @@ const rb=(w,h,d,b)=>boxProjUV(rbox(w,h,d,b));
 const cylXg=(r,l,s)=>new THREE.CylinderGeometry(r,r,l,s||14).rotateZ(Math.PI/2);
 const ringG=(R,r)=>new THREE.TorusGeometry(R,r,12,36).rotateY(Math.PI/2);
 const KPART=(geo,role,x,y,z,rx,ry,rz,grp)=>({geo,role,p:[x||0,y||0,z||0],r:[rx||0,ry||0,rz||0],grp});
+/* centro e meia largura do cabo numa altura y (para a mão pegar no lugar certo) */
+const gripFrom=(pts,y)=>{const zs=pts.filter(p=>Math.abs(p[1]-y)<.004).map(p=>p[0]),a=Math.min(...zs),b=Math.max(...zs);return{z:(a+b)/2,r:(b-a)/2};};
+const anelCentro=pts=>{let y=0,z=0;for(const p of pts){z+=p[0];y+=p[1];}return[y/pts.length,z/pts.length];};
+/* UV plano para lâminas recortadas: u = ao longo da lâmina (y), v = altura (z); guarda início e comprimento para o fade */
+const planarUV=(g,y0,y1)=>{const P=g.attributes.position,U=new Float32Array(P.count*2);for(let i=0;i<P.count;i++){U[i*2]=P.getY(i)/WS;U[i*2+1]=P.getZ(i)/WS;}
+ g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.userData.len=y1-y0;g.userData.o0=y0;return g;};
 /* contorno liso passando pelos pontos (fechado) */
 const smoothPts=(pts,n)=>new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],0)),true,'centripetal').getPoints(n).slice(0,-1).map(v=>[v.x,v.y]);
 /* retângulo de pontas redondas no plano y-z: de y0 a y1, meia largura w, raio r */
@@ -55,14 +61,20 @@ const KMODEL={
   for(let k=0;k<11;k++)P.push(KPART(new THREE.BoxGeometry(.0032,.0042,.0042),'blade',0,.024+k*.0072,.0137,Math.PI/4));
   for(let k=0;k<6;k++)P.push(KPART(rb(.0255,.0028,.0315,.0012),'dark',0,-.022-k*.018,0));
   return{parts:P,grip:{mode:'saber',c:[-.066,0],r:.0148}};},
- /* borboleta (balisong): cabo A fica na mão; a lâmina gira no pino A e o cabo B gira no pino B (grupos 'bl' e 'hB') */
- borboleta(){const L=.13,b=straightB(L,s=>s<.5?.0112:.0112-.0102*(1-Math.pow(1-(s-.5)/.5,1.8)),s=>-.0138+(s<.12?.0028*Math.sin(Math.PI*s/.12):0)+.0148*Math.pow(Math.max(0,s-.5)/.5,2),.0047,.5);
-  const bar=rrPts(-.003,-.138,.0118,.0062),slot=rrPts(-.03,-.12,.0043,.0042),cab=sideExt(bar,.0068,.0016,[slot]),ins=boxProjUV(new THREE.BoxGeometry(.0034,.088,.0082));
-  return{parts:[KPART(b,'blade',0,0,0,0,0,0,'bl'),KPART(rb(.0046,.016,.026,.0015),'blade',0,-.006,0,0,0,0,'bl'),
-   KPART(cab,'handle',-.0047),KPART(ins,'ins',-.0047,-.075,0),KPART(cylXg(.0031,.0172),'acc',-.0016,-.006,.006),
-   KPART(cab,'handle',.0047,0,0,0,0,0,'hB'),KPART(ins,'ins',.0047,-.075,0,0,0,0,'hB'),KPART(cylXg(.0031,.0172),'acc',.0016,-.006,-.006,0,0,0,'hB'),
-   KPART(rb(.0095,.016,.006,.002),'acc',.0047,-.142,-.003,0,0,0,'hB'),KPART(cylXg(.0026,.0118),'acc',.0047,-.131,-.003,0,0,0,'hB')],
-   groups:{bl:{pv:[-.006,.006]},hB:{par:'bl',pv:[-.006,-.006]}},grip:{mode:'saber',c:[-.068,0],r:.0125}};},
+ /* borboleta (balisong) do CS: lâmina e gancho copiados da referência (KCONT.borboleta); cabos curvos com filete.
+    O cabo A fica na mão; a lâmina gira no pino A e o cabo B gira no pino B (grupos 'bl' e 'hB') */
+ borboleta(){const lam=planarUV(sideExt(smoothPts(KCONT.borboleta.lamina.filter((p,i)=>i%6===0),180),.0042,.0013,null,true),-.0062,.1228);
+  const n=36,zc=s=>.009*Math.pow(s,1.6),wd=s=>.0122-.0026*s,yy=s=>.001-.121*s,A=[],B=[],SA=[],SB=[];
+  for(let i=0;i<=n;i++){const s=i/n;A.push([zc(s)+wd(s),yy(s)]);B.push([zc(s)-wd(s),yy(s)]);}
+  for(let i=0;i<=n;i++){const s=.14+.74*i/n;SA.push([zc(s)+.0034,yy(s)]);SB.push([zc(s)-.0034,yy(s)]);}
+  const cap=(cz,cy,r,a0)=>Array.from({length:9},(_,k)=>{const a=a0-(k+1)/10*Math.PI;return[cz+Math.cos(a)*r,cy+Math.sin(a)*r];});
+  const bar=[...A,...cap(zc(1),yy(1),wd(1),0),...B.reverse(),...cap(zc(0),yy(0),wd(0),Math.PI)],slot=smoothPts([...SA,...SB.reverse()],80);
+  const cab=sideExt(bar,.0068,.0016,[slot]),ins=sideExt(slot,.0032,.0006);
+  return{parts:[KPART(lam,'blade',0,0,0,0,0,0,'bl'),
+   KPART(cab,'handle',-.0047),KPART(ins,'ins',-.0047),KPART(cylXg(.0033,.0178),'acc',-.0012,-.004,.0057),
+   KPART(cab,'handle',.0047,0,0,0,0,0,'hB'),KPART(ins,'ins',.0047,0,0,0,0,0,'hB'),KPART(cylXg(.0033,.0178),'acc',.0012,.004,-.0057,0,0,0,'hB'),
+   KPART(cylXg(.0022,.0152),'acc',.0047,-.109,zc(.9),0,0,0,'hB'),KPART(cylXg(.0022,.0152),'acc',-.0047,-.109,zc(.9))],
+   groups:{bl:{pv:[-.004,.0057]},hB:{par:'bl',pv:[.004,-.0057]}},grip:{mode:'saber',c:[-.062,.003],r:.0122}};},
  flip(){const L=.135,b=straightB(L,s=>.0105-.0085*Math.pow(Math.max(0,s-.55)/.45,1.6),s=>-.0165+.0185*Math.pow(Math.max(0,s-.48)/.52,2.1),.0042);
   return{parts:[KPART(b,'blade'),KPART(sideExt([[-.014,-.001],[-.029,-.011],[-.025,-.018],[-.012,-.01]],.004,.001),'blade'),
    KPART(handleGeo(-.003,-.118,s=>.0128-.0012*s,s=>-.0128+.001*Math.sin(Math.PI*s),.0155,.003),'handle'),
@@ -84,16 +96,14 @@ const KMODEL={
   return{parts:[KPART(b,'blade'),KPART(rb(.016,.01,.034,.003),'acc',0,-.004,-.002),
    KPART(handleGeo(-.009,-.12,s=>.012+.004*Math.pow(s,3),s=>-.013-.006*Math.pow(s,3),.024,.007),'handle'),
    KPART(rb(.0255,.0028,.031,.0012),'acc',0,-.045,-.0005),KPART(rb(.0255,.0028,.031,.0012),'acc',0,-.072,-.0005),KPART(rb(.03,.006,.044,.002),'acc',0,-.122,-.0015)],grip:{mode:'saber',c:[-.064,-.001],r:.0145}};},
- /* karambit: anel no topo (indicador), cabo com 3 cavas para os dedos e o "bico" com o pino vermelho, lâmina larga em gancho */
- karambit(){const b=curvedB([[.010,-.095],[.016,-.12],[.012,-.148],[-.004,-.172],[-.030,-.188],[-.060,-.192],[-.088,-.183],[-.110,-.166],[-.126,-.146]],
-   [[-.012,-.095],[-.012,-.115],[-.018,-.130],[-.032,-.142],[-.052,-.150],[-.075,-.152],[-.097,-.150],[-.114,-.148],[-.126,-.146]],.0058,.42);
-  const cab=sideExt(smoothPts([[.006,.004],[.0115,-.004],[.0125,-.02],[.0128,-.045],[.0132,-.07],[.0138,-.088],[.018,-.097],[.019,-.106],[.013,-.113],[0,-.114],[-.011,-.111],
-   [-.0155,-.1],[-.0158,-.091],[-.0105,-.083],[-.0162,-.072],[-.0102,-.061],[-.0165,-.049],[-.0105,-.037],[-.016,-.025],[-.0135,-.012],[-.009,-.002],[-.004,.004]],90),.0175,.0042);
-  const P=[KPART(b,'blade'),KPART(ringPlate(.0205,.0125,.0046),'blade',0,.02,0),KPART(rb(.0046,.022,.016,.0015),'blade',0,-.002,0),KPART(cab,'handle'),
-   KPART(cylXg(.0027,.0185),'acc',0,-.03,.002),KPART(cylXg(.0027,.0185),'acc',0,-.068,.002),KPART(cylXg(.0022,.0188),'red',0,-.101,.0145),
-   KPART(rb(.0009,.07,.0032,.0004),'inlay',-.0092,-.05,-.001),KPART(rb(.0009,.07,.0032,.0004),'inlay',.0092,-.05,-.001)];
-  for(let k=0;k<5;k++)P.push(KPART(rb(.0155,.0018,.004,.0006),'handle',0,-.003-k*.0042,.0125));
-  return{parts:P,grip:{mode:'claw',c:[-.045,0],r:.0135,ring:[.02,0]}};},
+ /* karambit: lâmina, cabo (com as cavas e os dentes) e anel copiados da foto de referência (KCONT.karambit) */
+ karambit(){const K=KCONT.karambit,n=K.lombo.length,st=K.lombo.map((p,i)=>({s:[p[1],p[0]],e:[K.fio[i][1],K.fio[i][0]],t:.0062*(1-.72*Math.pow(i/(n-1),1.3))}));
+  const r0=st[0];st.unshift({s:[r0.s[0]+.006,r0.s[1]],e:[r0.e[0]+.006,r0.e[1]],t:r0.t});
+  const P=[KPART(bladeGeo(st,.4),'blade'),KPART(sideExt(K.anel,.0048,.0014,[K.anelFuro]),'blade'),KPART(sideExt(K.cabo,.0172,.0042),'handle')];
+  for(const q of K.pinos)P.push(KPART(cylXg(.0026,.0182),'acc',0,q[1],q[0]));
+  P.push(KPART(cylXg(.0021,.0186),'red',0,K.ponto[1],K.ponto[0]));
+  P.push(KPART(rb(.0009,.05,.0028,.0004),'inlay',-.0091,-.06,-.003),KPART(rb(.0009,.05,.0028,.0004),'inlay',.0091,-.06,-.003));
+  const g=gripFrom(K.cabo,-.056);return{parts:P,grip:{mode:'claw',c:[-.056,g.z],r:g.r,ring:anelCentro(K.anelFuro)}};},
  talon(){const b=curvedB([[.011,-.10],[.017,-.13],[.014,-.162],[0,-.19],[-.026,-.208],[-.058,-.215],[-.090,-.208],[-.116,-.192],[-.134,-.172]],
    [[-.012,-.10],[-.013,-.12],[-.019,-.138],[-.032,-.153],[-.053,-.163],[-.080,-.168],[-.104,-.170],[-.122,-.171],[-.134,-.172]],.006,.42);
   const cab=sideExt(smoothPts([[.007,.005],[.012,-.006],[.0125,-.04],[.013,-.075],[.0145,-.094],[.0175,-.104],[.012,-.113],[0,-.115],[-.012,-.112],
@@ -119,13 +129,13 @@ const HANDLE={
 const ACC={aco:()=>patMat({k:'sol',c:'#c9ccd1',m:.95,r:.3,tx:'brush'}),latao:()=>patMat({k:'sol',c:'#c9a24a',m:.95,r:.35,tx:'brush'}),
  preto:()=>patMat({k:'sol',c:'#1d1e21',m:.6,r:.5}),cromo:()=>HANDLE.cromo()};
 const BLADEM=new Map();
-function bladeMat(it,len){let m=BLADEM.get(it.id);if(!m){m=patMat(it.p,isFadeP(it.p)?{o0:0,o1:len}:null);BLADEM.set(it.id,m);}return m;}
+function bladeMat(it,len,o0){let m=BLADEM.get(it.id);if(!m){o0=o0||0;m=patMat(it.p,isFadeP(it.p)?{o0,o1:o0+len}:null);BLADEM.set(it.id,m);}return m;}
 const INLAYM=()=>kmat('inlay',()=>{const m=new THREE.MeshStandardMaterial({color:C('#0b2a22'),emissive:C('#36ffb0'),emissiveIntensity:1.5,roughness:.4,metalness:.2});ANIMM.push({m,b:1.5,k:'aur'});return m;});
 /* monta a faca de um item: devolve o grupo (no espaço da faca), os grupos que se mexem (borboleta), a pegada e o comprimento da lâmina */
 const REDM=()=>kmat('red',()=>new THREE.MeshStandardMaterial({color:C('#b3121b'),emissive:C('#5a0006'),roughness:.35,metalness:.3}));
 const insMat=c=>kmat('ins:'+c,()=>new THREE.MeshStandardMaterial({color:C(c),roughness:.45,metalness:.25,envMapIntensity:1.1}));
 function buildKnifeModel(it){const G=kgeo(it.kt),g=new THREE.Group(),blade=G.parts[0].geo,len=blade.userData.len;
- const mats={blade:bladeMat(it,len),handle:kmat('h:'+it.h,HANDLE[it.h]||HANDLE.borracha),acc:kmat('a:'+it.a,ACC[it.a]||ACC.aco),dark:kmat('a:preto',ACC.preto)};
+ const mats={blade:bladeMat(it,len,blade.userData.o0),handle:kmat('h:'+it.h,HANDLE[it.h]||HANDLE.borracha),acc:kmat('a:'+it.a,ACC[it.a]||ACC.aco),dark:kmat('a:preto',ACC.preto)};
  const grp={},abs={},defs=G.groups||{};
  const mk=n=>{if(grp[n])return grp[n];const d=defs[n],par=d.par?mk(d.par):g,pp=d.par?abs[d.par]:[0,0],o=new THREE.Group();o.position.set(0,d.pv[0]-pp[0],d.pv[1]-pp[1]);par.add(o);grp[n]=o;abs[n]=d.pv;return o;};
  for(const p of G.parts){if(p.role==='inlay'&&it.x!=='aurora')continue;

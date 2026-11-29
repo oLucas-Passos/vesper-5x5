@@ -56,6 +56,7 @@ const JOGO=[
  "jogo/armas/acabamento/texturas-e-marcacoes.js",
  "jogo/itens/catalogo.js",
  "jogo/itens/padroes-de-skin.js",
+ "jogo/itens/facas/contornos-das-facas.js",
  "jogo/itens/facas/modelos-das-facas.js",
  "jogo/itens/facas/faca-na-mao.js",
  "jogo/armas/bracos/bracos-anatomicos.js",

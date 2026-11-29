@@ -100,7 +100,7 @@ function graspW(w){if(!SK.ok||w.gDone||!SK.arms[0].tips)return;w.gDone=true;
    for(const t of[.3,.6,.9])for(const l of[-.018,0,.018])need=Math.max(need,.002-cylDist(A.k.clone().multiplyScalar(t).addScaledVector(xl,l).addScaledVector(zl,-.0115),cs));
    if(need<=0)break;rp.addScaledVector(zr,need+.0015);}
   const cs=cylLocal(cyl,handMat(A,rp,rq)),c=w[s+'c'].map(a=>a.slice());
-  A.fin.forEach((f,i)=>{if(s==='r'&&i===0&&!w.melee)return;c[i]=graspChain(f,A.tips[i],cs,[-.35,-.1,-.05],[1.6,1.7,1.25]);});w[s+'c']=c;
+  A.fin.forEach((f,i)=>{if(s==='r'&&i===0&&!w.melee)return;c[i]=graspChain(f,A.tips[i],cs,[-.35,-.1,-.05],[1.6,1.7,1.25]);if(w.melee)c[i]=c[i].map((v,j)=>Math.max(v,[.85,1.05,.7][j]));});   // faca: dedos sempre fechados (sem dedo apontando)w[s+'c']=c;
   const T=A.th,pre=new THREE.Matrix4().compose(T[0].b.position,T[0].b.quaternion,ONE3),th=graspChain([T[1],T[2]],A.ttip,cs,[-.25,-.15],[1.1,1.1],pre),t=w[s+'t'].slice();t[3]=th[0];t[4]=th[1];w[s+'t']=t;}}
 function poseW(){if(SK.ok&&CW){graspW(CW);poseSK(SK.arms[0],CW.rc,CW.rt);poseSK(SK.arms[1],CW.lc,CW.lt);}}
 const WL=$('wl'),WN=$('wn');let wlT=0;

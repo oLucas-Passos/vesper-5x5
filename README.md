@@ -2,7 +2,7 @@
 
 FPS de navegador feito com three.js: bairro europeu, 11 armas + faca, bots, salas numeradas (1 a 9) e modos equipes, mata-mata e rouba-bandeira. Multiplayer sem login (conexão direta entre navegadores).
 
-Cada partida vencida dá uma **CAIXA VESPER**: a roleta sorteia 1 entre 11 facas e 40 skins de armas (a Karambit | Aurora tem 1% de chance).
+Cada partida vencida dá uma **CAIXA VESPER**: a roleta sorteia 1 entre 12 facas (karambit e borboleta) e 40 skins de armas (a Karambit | Aurora tem 1% de chance).
 
 ## Rodar no seu PC
 
@@ -37,6 +37,7 @@ ou a extensão **Live Server** do VS Code. Não tem passo de build: mexeu em qua
 | Chances da caixa, lista de facas e skins (nome, raridade, cores) | `jogo/itens/catalogo.js` |
 | Desenho dos padrões das skins (camuflado, fade, galáxia...) | `jogo/itens/padroes-de-skin.js` |
 | Formato 3D de cada faca | `jogo/itens/facas/modelos-das-facas.js` |
+| Contorno exato da karambit e da borboleta (tirado das fotos de referência) | `jogo/itens/facas/contornos-das-facas.js` |
 | Dano, alcance e animação da faca, pegada na mão | `jogo/itens/facas/faca-na-mao.js` |
 | Quando se ganha caixa, o que fica salvo | `jogo/itens/inventario.js` |
 | A roleta, a revelação do item, inventário e chances | `jogo/itens/roleta/roleta.js` (visual: `estilos/telas/roleta-e-inventario.css`) |
