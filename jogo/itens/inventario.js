@@ -4,7 +4,7 @@
 'use strict';
 /* MODO TESTE: com ?teste no fim do link, as caixas são infinitas e tudo o que sair fica num inventário separado
    (localStorage "vesper.inv-teste"); abrindo o link normal, volta o inventário de verdade. */
-const TESTE=/[?&]teste\b/i.test(location.search),INVK=TESTE?'inv-teste':'inv';
+const TESTE=/[?&]teste\b/i.test(location.search)||document.documentElement.dataset.teste==='1',INVK=TESTE?'inv-teste':'inv';
 const INV=(()=>{const d={v:1,cx:0,it:{},eq:{},ult:[],bv:0,lt:0},s=store.get(INVK,null);if(!s||typeof s!=='object')return d;const o=Object.assign(d,s);
  o.cx=Math.max(0,Math.min(999,o.cx|0));if(!o.it||typeof o.it!=='object')o.it={};if(!o.eq||typeof o.eq!=='object')o.eq={};if(!Array.isArray(o.ult))o.ult=[];
  for(const k of Object.keys(o.it))if(!ITEM.has(k))delete o.it[k];return o;})();
