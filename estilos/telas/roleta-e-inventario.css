@@ -79,8 +79,8 @@
  background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.07) 0deg 5deg,transparent 5deg 16deg);-webkit-mask:radial-gradient(circle,#000,transparent 42%);mask:radial-gradient(circle,#000,transparent 42%);animation:cxrays 30s linear infinite}
 @keyframes cxrays{to{transform:rotate(360deg)}}
 .cx-wc{position:relative;text-align:center;width:min(820px,96vw)}
-.cx-wc small{display:block;font:700 15px Rajdhani,sans-serif;letter-spacing:.34em;color:var(--tc);text-shadow:0 0 18px var(--tc)}
-.cx-win.t-m .cx-wc small{background:linear-gradient(90deg,#5dffc8,#53d8ff,#c08bff,#5dffc8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:cxshim 3s linear infinite}
+.cx-wc>small{display:block;font:700 15px Rajdhani,sans-serif;letter-spacing:.34em;color:var(--tc);text-shadow:0 0 18px var(--tc)}
+.cx-win.t-m .cx-wc>small{background:linear-gradient(90deg,#5dffc8,#53d8ff,#c08bff,#5dffc8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:cxshim 3s linear infinite}
 @keyframes cxshim{to{background-position:200% 0}}
 #cxPrev{display:block;width:100%;height:auto;aspect-ratio:16/9;animation:cxpop .55s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes cxpop{from{transform:scale(.55);opacity:0}}
@@ -118,4 +118,43 @@
 .cx-chi span{flex:1;font:500 13px/1.25 Rubik,sans-serif;color:#dfe2e6}
 .cx-chi b{font:700 15px Rajdhani,sans-serif;color:#fff}
 @media (max-width:760px){.cx-hd{flex-wrap:wrap}.cx-tabs{order:3;width:100%;justify-content:center}.cx-card{flex-basis:140px;height:150px}.cx-reel{height:182px}.cx-go{min-width:0;width:100%}.cx-wc h2{font-size:28px}}
-@media (prefers-reduced-motion:reduce){.cx-win::before,.cx-card.t-m::after,.cx-win.t-m .cx-wc small,.card .cxb.tem{animation:none}#cxPrev{animation:none}}
+@media (prefers-reduced-motion:reduce){.cx-win::before,.cx-card.t-m::after,.cx-win.t-m .cx-wc>small,.card .cxb.tem{animation:none}#cxPrev{animation:none}}
+
+/* ---------- abrir 10, acelerar, roleta rápida ---------- */
+.cx-gos{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.cx-go10{min-width:200px;background:linear-gradient(180deg,#2b2f37,#1d2026);color:#ffd56a;box-shadow:inset 0 0 0 2px #f0a81e}
+.cx-go10.falta{color:#9aa0a8;box-shadow:inset 0 0 0 2px #4a4f57}
+.cx-go.acel{background:linear-gradient(180deg,#7df0ff,#2aa8d8);color:#04161d;box-shadow:0 0 24px rgba(42,212,255,.45)}
+.cx-rap{display:flex;align-items:center;gap:8px;font:500 13px Rubik,sans-serif;color:#cfd3da;cursor:pointer;user-select:none}
+.cx-rap input{width:16px;height:16px;accent-color:#2ad4ff;cursor:pointer}
+.cx.spin .cx-rap{opacity:.4;pointer-events:none}
+/* ---------- prêmios em moedas ---------- */
+.cx-card.cx-moeda{background:linear-gradient(180deg,#2a2210,#16130b)}
+.cx-card.cx-moeda::before{background:radial-gradient(120% 75% at 50% 112%,#ffc23a,transparent 70%)}
+.cx-card.cx-moeda .cx-cn b{color:#ffd56a}
+.cx-card.cx-moeda .cx-cb{background:linear-gradient(90deg,#b8770f,#ffd56a,#b8770f)}
+.cx-card.cx-jack{background:linear-gradient(180deg,#3a2a06,#1a1306)}
+.cx-card.cx-jack::before{opacity:.7}
+.cx-card.cx-jack .cx-cn small{color:#ffd56a;letter-spacing:.06em}
+.cx-card.cx-jack .cx-cn b{background:linear-gradient(90deg,#fff3b8,#ffc23a,#fff3b8,#ffb000);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cxshim 2.4s linear infinite}
+.cx-card.cx-jack .cx-cb{box-shadow:0 0 16px #ffc23a}
+.cx-odds .t-moeda i{background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc23a 45%,#b77a0c);border-radius:50%;box-shadow:0 0 8px rgba(255,194,58,.6)}
+.cx-odds .t-jack i{background:linear-gradient(135deg,#fff3b8,#ffc23a,#ff9d00);border-radius:50%;box-shadow:0 0 10px #ffc23a}
+.cx-odds .t-jack b{color:#ffd56a}
+.cx-win.cx-moeda .cx-wbg{opacity:.4}
+.cx-win.cx-jack .cx-wbg{opacity:.65;background:radial-gradient(36% 40% at 50% 42%,#ffc23a,transparent 72%)}
+.cx-win.cx-moeda h2{color:#ffd56a}
+.cx-win.cx-jack .cx-wc>small{background:linear-gradient(90deg,#fff3b8,#ffc23a,#fff3b8,#ff9d00);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:cxshim 2s linear infinite}
+.cx-win.cx-jack h2{font-size:48px;background:linear-gradient(90deg,#fff3b8,#ffc23a,#fff3b8,#ff9d00);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cxshim 2s linear infinite}
+.cx-tier.t-moeda header b{color:#ffd56a}
+/* ---------- resultado das 10 caixas ---------- */
+.cx-win.multi #cxPrev{width:62%;margin:0 auto}
+.cx-win.multi .cx-wc{width:min(1080px,96vw)}
+.cx-wl:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.cx-wl .cx-card{height:124px;flex:none;cursor:default}
+.cx-wl .cx-card .cx-ci{height:72px;padding:4px 4px 0;overflow:hidden}
+.cx-wl .cx-card .cx-ci img{max-height:68px;max-width:100%;width:auto;height:auto}
+.cx-wl .cx-card .cx-cn small{font-size:11px}
+.cx-wl .cx-card .cx-cn b{font-size:14px}
+.cx-wl .cx-card.best{box-shadow:inset 0 0 0 2px var(--tc),0 0 18px var(--tc)}
+@media (max-width:760px){.cx-wl{grid-template-columns:repeat(2,minmax(0,1fr))}.cx-win.multi #cxPrev{width:100%}.cx-go10{min-width:0;width:100%}}

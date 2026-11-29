@@ -37,7 +37,7 @@ create table if not exists public.perfis(
   vit_hoje int not null default 0,
   criado timestamptz not null default now());
 create unique index if not exists perfis_nome on public.perfis(lower(nome));
--- catalogo: os itens que saem na caixa e a chance de cada um (igual a jogo/itens/catalogo.js)
+-- catalogo: o que sai na caixa (itens e prêmios em moedas) e a chance de cada um (igual a jogo/itens/catalogo.js)
 create table if not exists public.catalogo(
   item text primary key,
   tier text not null,
@@ -45,6 +45,7 @@ create table if not exists public.catalogo(
   ord int not null,
   tipo text not null,
   arma int);
+alter table public.catalogo add column if not exists valor int;   -- prêmio em moedas (tipo 'moeda'); nulo nos itens
 -- itens: cada item que alguém tem (uid único; o mesmo skin pode existir várias vezes)
 create table if not exists public.itens(
   uid uuid primary key default gen_random_uuid(),
@@ -89,60 +90,64 @@ do $$ declare t text; begin
   end loop; end $$;
 
 -- ===================== CATÁLOGO =====================
-insert into public.catalogo(item, tier, chance, ord, tipo, arma) values
- ('k-aurora','m',0.1,0,'faca',null),
- ('k-damasco','f',0.081818,1,'faca',null),
- ('k-tigre','f',0.081818,2,'faca',null),
- ('k-safira','f',0.081818,3,'faca',null),
- ('k-carmesim','f',0.081818,4,'faca',null),
- ('k-borb-fade','f',0.081818,5,'faca',null),
- ('k-rubi','f',0.081818,6,'faca',null),
- ('k-marmore','f',0.081818,7,'faca',null),
- ('k-brasa','f',0.081818,8,'faca',null),
- ('k-espelho','f',0.081818,9,'faca',null),
- ('k-fade','f',0.081818,10,'faca',null),
- ('k-galaxia','f',0.081818,11,'faca',null),
- ('s-p9-azul','c',4.75,12,'skin',0),
- ('s-p9-tijolo','c',4.75,13,'skin',0),
- ('s-pa-oliva','c',4.75,14,'skin',1),
- ('s-50-bronze','c',4.75,15,'skin',2),
- ('s-sc-areia','c',4.75,16,'skin',3),
- ('s-st-floresta','c',4.75,17,'skin',4),
- ('s-fa-urbano','c',4.75,18,'skin',5),
- ('s-fb-deserto','c',4.75,19,'skin',6),
- ('s-esc-caca','c',4.75,20,'skin',7),
- ('s-dmr-artico','c',4.75,21,'skin',8),
- ('s-sn-mata','c',4.75,22,'skin',9),
- ('s-mg-oliva','c',4.75,23,'skin',10),
- ('s-p9-respingo','i',2.5,24,'skin',0),
- ('s-pa-ondas','i',2.5,25,'skin',1),
- ('s-sc-hex','i',2.5,26,'skin',3),
- ('s-st-escamas','i',2.5,27,'skin',4),
- ('s-fa-carbono','i',2.5,28,'skin',5),
- ('s-fb-cobre','i',2.5,29,'skin',6),
- ('s-esc-zebra','i',2.5,30,'skin',7),
- ('s-dmr-tri','i',2.5,31,'skin',8),
- ('s-sn-noturno','i',2.5,32,'skin',9),
- ('s-mg-tigre','i',2.5,33,'skin',10),
- ('s-p9-marmore','r',1.375,34,'skin',0),
- ('s-50-damasco','r',1.375,35,'skin',2),
- ('s-sc-gelo','r',1.375,36,'skin',3),
- ('s-st-ambar','r',1.375,37,'skin',4),
- ('s-fa-fade','r',1.375,38,'skin',5),
- ('s-fb-neon','r',1.375,39,'skin',6),
- ('s-esc-tigre','r',1.375,40,'skin',7),
- ('s-sn-carbono','r',1.375,41,'skin',9),
- ('s-p9-safira','e',0.666667,42,'skin',0),
- ('s-pa-rubi','e',0.666667,43,'skin',1),
- ('s-fa-oleo','e',0.666667,44,'skin',5),
- ('s-dmr-neon','e',0.666667,45,'skin',8),
- ('s-sn-marmorefade','e',0.666667,46,'skin',9),
- ('s-mg-dragao','e',0.666667,47,'skin',10),
- ('s-fa-galaxia','l',0.5,48,'skin',5),
- ('s-sn-lava','l',0.5,49,'skin',9),
- ('s-50-ouro','l',0.5,50,'skin',2),
- ('s-st-pulso','l',0.5,51,'skin',4)
-on conflict (item) do update set tier = excluded.tier, chance = excluded.chance, ord = excluded.ord, tipo = excluded.tipo, arma = excluded.arma;
+insert into public.catalogo(item, tier, chance, ord, tipo, arma, valor) values
+ ('k-aurora','m',0.1,0,'faca',null,null),
+ ('k-damasco','f',0.08181818,1,'faca',null,null),
+ ('k-tigre','f',0.08181818,2,'faca',null,null),
+ ('k-safira','f',0.08181818,3,'faca',null,null),
+ ('k-carmesim','f',0.08181818,4,'faca',null,null),
+ ('k-borb-fade','f',0.08181818,5,'faca',null,null),
+ ('k-rubi','f',0.08181818,6,'faca',null,null),
+ ('k-marmore','f',0.08181818,7,'faca',null,null),
+ ('k-brasa','f',0.08181818,8,'faca',null,null),
+ ('k-espelho','f',0.08181818,9,'faca',null,null),
+ ('k-fade','f',0.08181818,10,'faca',null,null),
+ ('k-galaxia','f',0.08181818,11,'faca',null,null),
+ ('s-p9-azul','c',3.333325,12,'skin',0,null),
+ ('s-p9-tijolo','c',3.333325,13,'skin',0,null),
+ ('s-pa-oliva','c',3.333325,14,'skin',1,null),
+ ('s-50-bronze','c',3.333325,15,'skin',2,null),
+ ('s-sc-areia','c',3.333325,16,'skin',3,null),
+ ('s-st-floresta','c',3.333325,17,'skin',4,null),
+ ('s-fa-urbano','c',3.333325,18,'skin',5,null),
+ ('s-fb-deserto','c',3.333325,19,'skin',6,null),
+ ('s-esc-caca','c',3.333325,20,'skin',7,null),
+ ('s-dmr-artico','c',3.333325,21,'skin',8,null),
+ ('s-sn-mata','c',3.333325,22,'skin',9,null),
+ ('s-mg-oliva','c',3.333325,23,'skin',10,null),
+ ('s-p9-respingo','i',2.5,24,'skin',0,null),
+ ('s-pa-ondas','i',2.5,25,'skin',1,null),
+ ('s-sc-hex','i',2.5,26,'skin',3,null),
+ ('s-st-escamas','i',2.5,27,'skin',4,null),
+ ('s-fa-carbono','i',2.5,28,'skin',5,null),
+ ('s-fb-cobre','i',2.5,29,'skin',6,null),
+ ('s-esc-zebra','i',2.5,30,'skin',7,null),
+ ('s-dmr-tri','i',2.5,31,'skin',8,null),
+ ('s-sn-noturno','i',2.5,32,'skin',9,null),
+ ('s-mg-tigre','i',2.5,33,'skin',10,null),
+ ('s-p9-marmore','r',1.375,34,'skin',0,null),
+ ('s-50-damasco','r',1.375,35,'skin',2,null),
+ ('s-sc-gelo','r',1.375,36,'skin',3,null),
+ ('s-st-ambar','r',1.375,37,'skin',4,null),
+ ('s-fa-fade','r',1.375,38,'skin',5,null),
+ ('s-fb-neon','r',1.375,39,'skin',6,null),
+ ('s-esc-tigre','r',1.375,40,'skin',7,null),
+ ('s-sn-carbono','r',1.375,41,'skin',9,null),
+ ('s-p9-safira','e',0.66666667,42,'skin',0,null),
+ ('s-pa-rubi','e',0.66666667,43,'skin',1,null),
+ ('s-fa-oleo','e',0.66666667,44,'skin',5,null),
+ ('s-dmr-neon','e',0.66666667,45,'skin',8,null),
+ ('s-sn-marmorefade','e',0.66666667,46,'skin',9,null),
+ ('s-mg-dragao','e',0.66666667,47,'skin',10,null),
+ ('s-fa-galaxia','l',0.5,48,'skin',5,null),
+ ('s-sn-lava','l',0.5,49,'skin',9,null),
+ ('s-50-ouro','l',0.5,50,'skin',2,null),
+ ('s-st-pulso','l',0.5,51,'skin',4,null),
+ ('m20','i',10,52,'moeda',null,20),
+ ('m50','r',5,53,'moeda',null,50),
+ ('m100','e',2,54,'moeda',null,100),
+ ('m1m','m',0.0001,55,'moeda',null,1000000)
+on conflict (item) do update set tier = excluded.tier, chance = excluded.chance, ord = excluded.ord, tipo = excluded.tipo, arma = excluded.arma, valor = excluded.valor;
 
 -- ===================== FUNÇÕES INTERNAS =====================
 create or replace function public._hash(p text) returns text language sql immutable set search_path = public as
@@ -234,16 +239,42 @@ create or replace function public.meu_perfil(p_t text) returns json language plp
 $$ begin return _perfil_json(_quem(p_t)); end $$;
 
 -- ===================== CAIXA, VITÓRIA E EQUIPAR =====================
--- caixa: custa 50 moedas; o item é sorteado aqui (mesmas chances do jogo)
-create or replace function public.abrir_caixa(p_t text) returns json language plpgsql security definer set search_path = public as $$
-declare u uuid := _quem(p_t); m int; r numeric := random() * 100; it text; novo uuid;
+-- sorteio de 1 caixa (mesmas chances do jogo). Se sobrar arredondamento, sai o mais comum (nunca o prêmio máximo).
+create or replace function public._sortear(out o_item text, out o_tipo text, out o_valor int) language plpgsql volatile set search_path = public as $$
+declare r numeric;
 begin
-  update perfis set moedas = moedas - 50 where id = u and moedas >= 50 returning moedas into m;
-  if not found then raise exception 'Você precisa de 50 moedas para abrir uma caixa.'; end if;
-  select s.item into it from (select c.item, sum(c.chance) over (order by c.ord) acc from catalogo c) s where s.acc > r order by s.acc limit 1;
-  if it is null then select c.item into it from catalogo c order by c.ord desc limit 1; end if;
-  insert into itens(dono, item) values (u, it) returning uid into novo;
-  return json_build_object('uid', novo, 'item', it, 'moedas', m);
+  r := random()::numeric * (select sum(chance) from catalogo);
+  select s.item, s.tipo, s.valor into o_item, o_tipo, o_valor
+  from (select c.item, c.tipo, c.valor, sum(c.chance) over (order by c.ord) acc from catalogo c) s where s.acc > r order by s.acc limit 1;
+  if o_item is null then select c.item, c.tipo, c.valor into o_item, o_tipo, o_valor from catalogo c order by c.ord limit 1; end if;
+end $$;
+
+-- abrir 1 ou 10 caixas: custa 50 cada. Item vai para o inventário; prêmio em moedas cai no saldo na hora.
+create or replace function public.abrir_caixas(p_t text, p_n int) returns json language plpgsql security definer set search_path = public as $$
+declare u uuid := _quem(p_t); n int := coalesce(p_n, 1); m int; d record; novo uuid; res json[] := '{}'; ganho int := 0;
+begin
+  if n not in (1, 10) then raise exception 'Dá para abrir 1 ou 10 caixas de uma vez.'; end if;
+  update perfis set moedas = moedas - 50 * n where id = u and moedas >= 50 * n returning moedas into m;
+  if not found then raise exception 'Você precisa de % moedas para abrir % de uma vez.', 50 * n, case when n = 1 then '1 caixa' else n || ' caixas' end; end if;
+  for i in 1..n loop
+    d := _sortear();
+    if d.o_tipo = 'moeda' then
+      ganho := ganho + d.o_valor;
+      res := res || json_build_object('item', d.o_item, 'valor', d.o_valor);
+    else
+      insert into itens(dono, item) values (u, d.o_item) returning uid into novo;
+      res := res || json_build_object('item', d.o_item, 'uid', novo);
+    end if;
+  end loop;
+  if ganho > 0 then update perfis set moedas = moedas + ganho where id = u returning moedas into m; end if;
+  return json_build_object('moedas', m, 'premios', array_to_json(res));
+end $$;
+
+-- versão antiga (1 caixa), mantida para quem estiver com o jogo desatualizado
+create or replace function public.abrir_caixa(p_t text) returns json language plpgsql security definer set search_path = public as $$
+declare j json := abrir_caixas(p_t, 1);
+begin
+  return json_build_object('uid', j->'premios'->0->>'uid', 'item', j->'premios'->0->>'item', 'valor', (j->'premios'->0->>'valor')::int, 'moedas', (j->>'moedas')::int);
 end $$;
 
 -- vitória: +10 moedas. Cada partida paga uma vez, no máximo 1 vitória a cada 2 minutos e 40 por dia.
@@ -421,15 +452,15 @@ end $$;
 -- ===================== PERMISSÕES =====================
 -- funções internas: ninguém de fora chama
 revoke all on function public._hash(text), public._ip(), public._quem(text), public._nova_sessao(uuid), public._perfil_json(uuid),
-  public._desequipar(uuid, uuid[]) from public, anon, authenticated;
+  public._desequipar(uuid, uuid[]), public._sortear() from public, anon, authenticated;
 -- funções do jogo: o navegador chama (com a chave pública)
 revoke all on function public.criar_conta(text, text, text), public.entrar(text, text), public.sair(text), public.meu_perfil(text),
-  public.abrir_caixa(text), public.registrar_vitoria(text, text), public.equipar(text, text, uuid), public.anunciar(text, uuid, int),
+  public.abrir_caixa(text), public.abrir_caixas(text, int), public.registrar_vitoria(text, text), public.equipar(text, text, uuid), public.anunciar(text, uuid, int),
   public.cancelar_anuncio(text, bigint), public.ver_mercado(text), public.comprar(text, bigint), public.jogadores(text, text),
   public.inventario_de(text, text), public.propor_troca(text, text, uuid[], uuid[], int, int), public.minhas_trocas(text),
   public.responder_troca(text, bigint, boolean), public.cancelar_troca(text, bigint) from public;
 grant execute on function public.criar_conta(text, text, text), public.entrar(text, text), public.sair(text), public.meu_perfil(text),
-  public.abrir_caixa(text), public.registrar_vitoria(text, text), public.equipar(text, text, uuid), public.anunciar(text, uuid, int),
+  public.abrir_caixa(text), public.abrir_caixas(text, int), public.registrar_vitoria(text, text), public.equipar(text, text, uuid), public.anunciar(text, uuid, int),
   public.cancelar_anuncio(text, bigint), public.ver_mercado(text), public.comprar(text, bigint), public.jogadores(text, text),
   public.inventario_de(text, text), public.propor_troca(text, text, uuid[], uuid[], int, int), public.minhas_trocas(text),
   public.responder_troca(text, bigint, boolean), public.cancelar_troca(text, bigint) to anon, authenticated;

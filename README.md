@@ -2,7 +2,7 @@
 
 FPS de navegador feito com three.js: bairro europeu, 11 armas + faca, bots, salas numeradas (1 a 9) e modos equipes, mata-mata e rouba-bandeira. Multiplayer por conexão direta entre navegadores; conta opcional para guardar itens e negociar.
 
-Cada partida vencida dá **10 moedas**; a **CAIXA VESPER** custa 50. A roleta sorteia 1 entre 12 facas (karambit e borboleta) e 40 skins de armas (faca: ~1 a cada 100 caixas; Karambit | Aurora: 1 em 1000). Com **conta** (ID + senha), os itens ficam no servidor e dá para **vender no mercado** e **trocar** com outros jogadores.
+Cada partida vencida dá **10 moedas**; a **CAIXA VESPER** custa 50. A roleta sorteia 1 entre 12 facas (karambit e borboleta), 40 skins de armas e prêmios em moedas (20, 50, 100 e o **prêmio máximo de 1.000.000**, 1 em 1 milhão). Faca: ~1 a cada 100 caixas; Karambit | Aurora: 1 em 1000. Com **conta** (ID + senha), os itens ficam no servidor e dá para **vender no mercado** e **trocar** com outros jogadores.
 
 ## Rodar no seu PC
 
@@ -96,6 +96,9 @@ recursos/modelos/          braços e personagem (glTF em .json)
 ## Caixas, facas e skins
 
 - **Moedas:** vencer uma partida dá 10 (equipes/rouba-bandeira: sua equipe; mata-mata: você). A caixa custa 50. Começa com 50 (1 caixa). Caixas grátis ganhas antes das moedas continuam valendo.
+- **Prêmios em moedas na roleta** (`PREMIOS_MOEDA` em `jogo/itens/catalogo.js`): 20 (10%), 50 (5%), 100 (2%) e 1.000.000 (0,0001%). Caem direto no saldo. Esses 17% saíram do Comum (agora 40%); facas e skins raras ficaram com a mesma chance.
+- **ABRIR 10:** abre 10 caixas de uma vez (500 moedas). A roleta para no melhor item e depois mostra as 10.
+- **⏩ ACELERAR:** durante o giro, o botão grande vira ACELERAR e termina a roleta em meio segundo. **Roleta rápida** (caixinha embaixo) faz todo giro durar 1,5 s; fica salvo no navegador.
 - **Sorteio:** acontece antes da roleta girar. Com conta, é feito no servidor; sem conta, no navegador. Cada raridade divide a chance igualmente entre os seus itens (tabela `CHANCE_DA_RARIDADE`, a soma tem que dar 100). Mudou chances ou itens? Rode de novo o `servidor/banco-de-dados.sql` (a parte do catálogo é gerada a partir de `jogo/itens/catalogo.js`).
 - **Sem conta:** inventário e moedas ficam só no navegador (localStorage `vesper.inv`), sem mercado nem trocas.
 - **Com conta:** menu → ENTRAR / CRIAR CONTA. O **ID de login** é secreto; os outros veem o **nome no jogo** (tem que ser diferente do ID). "Manter conectado" guarda um código de sessão no navegador (90 dias): o jogo entra sozinho. Na janela das caixas: **MERCADO** (comprar e vender por moedas) e **TROCAS** (seus itens + moedas por itens + moedas de outro jogador; ele aceita ou recusa).

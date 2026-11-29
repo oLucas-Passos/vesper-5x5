@@ -1,6 +1,7 @@
 /* Catálogo da CAIXA VESPER: raridades, as 10 facas, as 40 skins de armas e a chance de cada item
    Arquivo: jogo/itens/catalogo.js (a ordem de carregamento está em jogo/carregador.js)
-   Quer mudar uma chance? Mexa só em CHANCE_DA_RARIDADE (a soma tem que dar 100).
+   Quer mudar uma chance? Mexa em CHANCE_DA_RARIDADE e em PREMIOS_MOEDA (a soma de tudo tem que dar 100).
+   Mudou chance ou item? Rode de novo o servidor/banco-de-dados.sql no Supabase (lá o sorteio usa a mesma tabela).
    Quer uma skin nova? Copie uma linha de SKINS e troque id, arma, nome, raridade e padrão.
    NUNCA troque o id de um item que já existe: é ele que fica salvo no inventário de quem já ganhou. */
 'use strict';
@@ -16,7 +17,10 @@ const RAR={
 };
 const RORD=['c','i','r','e','l','f','m'];
 /* % de cair cada raridade (dividido igualmente entre os itens dela). O Mítico (Karambit | Aurora) é 1 item só */
-const CHANCE_DA_RARIDADE={c:57,i:25,r:11,e:4,l:2,f:.9,m:.1};   // ~1 faca a cada 100 caixas; Aurora = 1 em 1000
+const CHANCE_DA_RARIDADE={c:39.9999,i:25,r:11,e:4,l:2,f:.9,m:.1};   // ~1 faca a cada 100 caixas; Aurora = 1 em 1000
+/* PRÊMIOS EM MOEDAS: saem na mesma roleta e caem na hora no seu saldo (não vão para o inventário).
+   [id, moedas, cor (raridade), chance %]. O de 1 milhão sai 1 vez em 1 milhão de caixas (0,0001%). */
+const PREMIOS_MOEDA=[['m20',20,'i',10],['m50',50,'r',5],['m100',100,'e',2],['m1m',1000000,'m',.0001]];
 /* armas (mesma ordem do arsenal): 0 Pistola 9mm, 1 Pistola automática, 2 Pistola .50, 3 Sub compacta, 4 Sub tática,
    5 Fuzil de assalto, 6 Fuzil de batalha, 7 Escopeta 12, 8 DMR, 9 Sniper de ferrolho, 10 Metralhadora leve
    padrão (p): k = tipo do desenho (veja jogo/itens/padroes-de-skin.js), c = cores, m = metal (0-1), r = aspereza (0-1)
@@ -88,11 +92,14 @@ const NOME_FACA={karambit:'Karambit',talon:'Talon',m9:'Baioneta M9',borboleta:'B
 const NOME_ARMA=['Pistola 9mm','Pistola automática','Pistola .50','Sub compacta','Sub tática','Fuzil de assalto','Fuzil de batalha','Escopeta 12','DMR','Sniper de ferrolho','Metralhadora leve'];
 /* lista única de itens da caixa, com a chance (%) de cada um */
 const ITENS=[...FACAS.map(([id,kt,s,t,p,h,a,x])=>({id,tipo:'faca',kt,n:NOME_FACA[kt],s,t,p,h,a,x})),...SKINS.map(([id,w,s,t,p,so])=>({id,tipo:'skin',w,n:NOME_ARMA[w],s,t,p,so}))];
-const ITEM=new Map(ITENS.map(it=>[it.id,it]));ITEM.set(FACA_PADRAO.id,FACA_PADRAO);
+const fmtNum=n=>Math.round(n).toLocaleString('pt-BR');
+const PREMIOS=PREMIOS_MOEDA.map(([id,v,t,ch])=>({id,tipo:'moeda',v,t,ch,jack:v>=1e6,n:v>=1e6?'★ PRÊMIO MÁXIMO':'Prêmio em moedas',s:fmtNum(v)+' moedas'}));
+const CAIXA=[...ITENS,...PREMIOS];   // tudo o que pode sair na caixa (itens + moedas)
+const ITEM=new Map(CAIXA.map(it=>[it.id,it]));ITEM.set(FACA_PADRAO.id,FACA_PADRAO);
 {const n={};for(const it of ITENS)n[it.t]=(n[it.t]||0)+1;for(const it of ITENS)it.ch=CHANCE_DA_RARIDADE[it.t]/n[it.t];
- const soma=ITENS.reduce((a,it)=>a+it.ch,0);if(Math.abs(soma-100)>.01)console.warn('CAIXA: as chances somam '+soma.toFixed(2)+'%, deveria ser 100%');}
+ const soma=CAIXA.reduce((a,it)=>a+it.ch,0);if(Math.abs(soma-100)>.0001)console.warn('CAIXA: as chances somam '+soma.toFixed(5)+'%, deveria ser 100%');}
 /* sorteio: número aleatório seguro do navegador, de 0 a 100 */
 function rand100(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296*100;}catch(e){return Math.random()*100;}}
-function sortearItem(r){let x=r==null?rand100():r;for(const it of ITENS){if(x<it.ch)return it;x-=it.ch;}return ITENS[ITENS.length-1];}
-const nomeItem=it=>it?it.n+' | '+it.s:'';
-const pct=v=>v.toFixed(2).replace(/\.?0+$/,'').replace('.',',')+'%';
+function sortearItem(r){let x=r==null?rand100():r;for(const it of CAIXA){if(x<it.ch)return it;x-=it.ch;}return CAIXA[0];}   // sobra de arredondamento: o mais comum, nunca o prêmio máximo
+const nomeItem=it=>it?it.tipo==='moeda'?it.s:it.n+' | '+it.s:'';
+const pct=v=>(v>=1||v<=0?v.toFixed(2):v.toFixed(Math.min(8,2-Math.floor(Math.log10(v))))).replace(/\.?0+$/,'').replace('.',',')+'%';

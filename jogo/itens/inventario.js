@@ -34,15 +34,19 @@ function equipar(it){if(!it||!temItem(it.id))return false;const slot=it.tipo==='
   rpcT('equipar',{p_slot:slot,p_uid:padrao?null:x.uid}).then(e=>{if(e&&typeof e==='object')CONTA.equip=e;}).catch(e=>toast(e.message));}
  else saveInv();
  aplicarEquip();if(typeof cxBadge==='function')cxBadge();return true;}
-/* abre uma caixa: na conta o sorteio é feito no servidor; sem conta, aqui mesmo. Devolve o item que saiu. */
-async function pegarCaixa(){
- if(TESTE){const w=sortearItem();addItem(w.id);return w;}
- if(INV.online){const j=await rpcT('abrir_caixa'),w=ITEM.get(j.item);CONTA.moedas=INV.mo=j.moedas|0;CONTA.itens.unshift({uid:j.uid,item:j.item,an:false});
-  if(typeof contaUI==='function')contaUI();if(!w)throw new Error('Saiu um item que este jogo ainda não conhece: atualize a página (Ctrl+F5).');return w;}
- if(INVL.cx>0)INVL.cx--;else if(INVL.mo>=PRECO_CAIXA)INVL.mo-=PRECO_CAIXA;else throw new Error('Você precisa de '+PRECO_CAIXA+' moedas para abrir uma caixa.');
- const w=sortearItem();addItem(w.id);return w;}
+/* abre 1 ou 10 caixas: na conta o sorteio é feito no servidor; sem conta, aqui mesmo. Devolve a lista do que saiu.
+   Item vai para o inventário; prêmio em moedas (tipo 'moeda') cai no saldo. O saldo só aparece na tela depois da roleta. */
+async function pegarCaixas(n){n=n===10?10:1;
+ if(TESTE){const L=[];for(let i=0;i<n;i++){const w=sortearItem();if(w.tipo!=='moeda')addItem(w.id);L.push(w);}return L;}
+ if(INV.online){const j=await rpcT('abrir_caixas',{p_n:n}),L=[];
+  for(const p of j.premios||[]){const w=ITEM.get(p.item);if(!w)throw new Error('Saiu um item que este jogo ainda não conhece: atualize a página (Ctrl+F5).');
+   if(p.uid)CONTA.itens.unshift({uid:p.uid,item:p.item,an:false});L.push(w);}
+  CONTA.moedas=INV.mo=j.moedas|0;return L;}
+ if(caixasPossiveis()<n)throw new Error('Você precisa de '+n*PRECO_CAIXA+' moedas para abrir '+(n===1?'1 caixa.':n+' caixas de uma vez.'));
+ const gr=Math.min(INVL.cx,n);INVL.cx-=gr;INVL.mo-=(n-gr)*PRECO_CAIXA;const L=[];
+ for(let i=0;i<n;i++){const w=sortearItem();if(w.tipo==='moeda')INVL.mo+=w.v;else addItem(w.id);L.push(w);}saveInv();return L;}
 /* depois da roleta: mostra o item novo no inventário (a conta só é remontada aqui, para não mexer em nada durante o giro) */
-function caixaTerminou(){if(INV.online)invDoServidor();else invMudou();}
+function caixaTerminou(){if(INV.online){invDoServidor();if(typeof contaUI==='function')contaUI();}else invMudou();}
 aplicarEquip();
 /* boas-vindas (só a primeira vez neste navegador): 50 moedas = 1 caixa. Conta nova ganha as 50 no servidor. */
 if(TESTE)setTimeout(()=>toast('MODO TESTE: caixas infinitas. O que sair aqui não vai para o inventário de verdade.'),2500);
