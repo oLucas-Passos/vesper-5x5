@@ -30,6 +30,24 @@ function fattenFingers(o,B,k){const g=o.geometry,pos=g.attributes.position,si=g.
   if(wf<.25)continue;const S=seg.get(best);v.fromBufferAttribute(pos,i);const t=clamp(v.clone().sub(S.A).dot(S.ax)/S.ax.lengthSq(),-.3,1.3);
   c.copy(S.A).addScaledVector(S.ax,t);v.sub(c).multiplyScalar(1+k*Math.min(1,wf)).add(c);pos.setXYZ(i,v.x,v.y,v.z);}
  pos.needsUpdate=true;g.computeBoundingSphere();}
+/* textura de luva tática (tecido trançado fino + granulado irregular + manchas de uso), repetida pela mão em ladrilhos de ~1/6 do tamanho da mão:
+   cor, relevo (normal map) e brilho variando. O tamanho do ladrilho é medido no próprio modelo (UV por unidade de comprimento). */
+function gloveTex(o,B){const g=o.geometry,pos=g.attributes.position,uv=g.attributes.uv,si=g.attributes.skinIndex,sk=o.skeleton,bones=sk.bones;if(!uv)return;
+ const hb=new Set(bones.map((b,i)=>/Hand/.test(b.name)?i:-1).filter(i=>i>=0)),bp=i=>new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).applyMatrix4(o.bindMatrixInverse);
+ const hand=bones.indexOf(B.RightHand),tip=bones.indexOf(B.RightHandMiddle4),handLen=hand>=0&&tip>=0?bp(hand).distanceTo(bp(tip)):.18;
+ let su=0,sp=0;const ix=g.index?g.index.array:null,n=ix?ix.length:pos.count,P=new THREE.Vector3(),Q=new THREE.Vector3();
+ for(let t=0;t<n;t+=3){const a=ix?ix[t]:t,b=ix?ix[t+1]:t+1;if(!hb.has(si.getX(a))||!hb.has(si.getX(b)))continue;P.fromBufferAttribute(pos,a);Q.fromBufferAttribute(pos,b);
+  sp+=P.distanceTo(Q);su+=Math.hypot(uv.getX(a)-uv.getX(b),uv.getY(a)-uv.getY(b));}
+ const uvPer=sp>0?su/sp:1,rep=1/((handLen/6)*uvPer),N=256,H=new Float32Array(N*N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N,v=y/N,weave=.5+.5*Math.sin(u*Math.PI*2*48+1.2*Math.sin(v*Math.PI*2*6))*Math.sin(v*Math.PI*2*48),peb=vn(u*40,v*40,40)*.6+vn(u*96,v*96,96)*.4,blot=vn(u*5,v*5,5);
+  H[y*N+x]=.3*weave+.6*peb+.25*blot;}
+ const cA=cv(N),cN=cv(N),cR=cv(N),dA=cA.getContext('2d').createImageData(N,N),dN=cN.getContext('2d').createImageData(N,N),dR=cR.getContext('2d').createImageData(N,N),h=(x,y)=>H[((y+N)%N)*N+((x+N)%N)];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4,k=h(x,y),nx=(h(x-1,y)-h(x+1,y))*2.2,ny=(h(x,y-1)-h(x,y+1))*2.2,l=1/Math.hypot(nx,ny,1),cvar=.82+.28*k+.06*(vn(x/N*6,y/N*6,6)-.5);
+  dA.data[i]=60*cvar;dA.data[i+1]=58*cvar;dA.data[i+2]=52*cvar;dA.data[i+3]=255;dN.data[i]=(nx*l*.5+.5)*255;dN.data[i+1]=(ny*l*.5+.5)*255;dN.data[i+2]=(l*.5+.5)*255;dN.data[i+3]=255;
+  const r=(.68+.25*(1-k))*255;dR.data[i]=dR.data[i+1]=dR.data[i+2]=r;dR.data[i+3]=255;}
+ cA.getContext('2d').putImageData(dA,0,0);cN.getContext('2d').putImageData(dN,0,0);cR.getContext('2d').putImageData(dR,0,0);
+ const tx=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=ANISO;if(srgb)t.encoding=THREE.sRGBEncoding;return t;};
+ const m=o.material;m.map=tx(cA,true);m.color.set('#ffffff');m.normalMap=tx(cN);m.normalScale.set(1,1);m.roughnessMap=tx(cR);m.roughness=1;m.metalness=0;m.needsUpdate=true;}
 function tightenCuffs(o,B,fn){const g=o.geometry,pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,sk=o.skeleton,bones=sk.bones,G4=['getX','getY','getZ','getW'];
  const sets=[['RightForeArm','RightHand'],['LeftForeArm','LeftHand']].map(([f,h])=>{const fi=bones.indexOf(B[f]),hi=bones.indexOf(B[h]),bp=i=>new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).applyMatrix4(o.bindMatrixInverse);const E=bp(fi),H=bp(hi);return{fi,hi,E,ax:H.sub(E)};});
  const v=new THREE.Vector3(),c=new THREE.Vector3();
@@ -47,7 +65,8 @@ function initSK(gl){const root=gl.scene,B={};root.traverse(o=>{if(o.isBone)B[o.n
  for(const n of['Head','LeftUpLeg','RightUpLeg'])if(B[n])B[n].scale.setScalar(.001);
  const SS=THREE.MathUtils.smoothstep;if(SK.cuffMesh)try{tightenCuffs(SK.cuffMesh,B,t=>1-.34*SS(t,.6,.95));}catch(e){console.warn('punhos',e);}
  if(SK.gloveMesh)try{tightenCuffs(SK.gloveMesh,B,t=>1+.36*SS(t,.76,.85)*(1-SS(t,.97,1.03)));}catch(e){console.warn('luvas',e);}
- if(SK.gloveMesh)try{fattenFingers(SK.gloveMesh,B,.42);}catch(e){console.warn('dedos',e);}
+ if(SK.gloveMesh)try{fattenFingers(SK.gloveMesh,B,.2);}catch(e){console.warn('dedos',e);}
+ if(SK.gloveMesh)try{gloveTex(SK.gloveMesh,B);}catch(e){console.warn('textura da luva',e);}
  root.updateMatrixWorld(true);
  const FWD=new THREE.Vector3(0,0,1);
  for(const side of[1,-1]){const P=side>0?'Right':'Left',S=B[P+'Arm'],E=B[P+'ForeArm'],H=B[P+'Hand'];
