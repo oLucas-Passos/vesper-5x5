@@ -90,6 +90,7 @@ recursos/modelos/          braços e personagem (glTF em .json)
 - **Ganhar caixa:** vencer uma partida (equipes/rouba-bandeira: sua equipe; mata-mata: você). Todo mundo começa com 1 caixa de boas-vindas.
 - **Sorteio:** acontece antes da roleta girar, com o gerador aleatório seguro do navegador. Cada raridade divide a chance igualmente entre os seus itens (tabela `CHANCE_DA_RARIDADE`, a soma tem que dar 100).
 - **Inventário:** fica salvo no navegador de cada um (localStorage `vesper.inv`). Trocar de navegador/PC = inventário novo.
+- **Modo teste:** coloque `?teste` no fim do link (ex.: `.../vesper-5x5/?teste`). Caixas infinitas e um inventário separado; tirando o `?teste`, volta o inventário de verdade.
 - **Faca:** tecla V. Clique = golpe (34), botão direito = estocada (62), pelas costas = 90/100. F inspeciona. Ela sempre pode ser usada, mesmo com armas bloqueadas na sala.
 - **Nunca troque o `id` de um item que já existe** no catálogo: é ele que fica salvo no inventário de quem já ganhou.
 

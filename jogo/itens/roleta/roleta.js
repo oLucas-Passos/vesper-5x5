@@ -50,8 +50,8 @@ function cardEl(it,cls){const d=document.createElement('div');d.className='cx-ca
 const PADW=[];
 const padraoArma=w=>PADW[w]||(PADW[w]={id:'w'+w+'-padrao',tipo:'skin',w,n:NOME_ARMA[w],s:'Padrão',t:'c',p:null});
 /* ---------- abrir / fechar / abas ---------- */
-function cxBadge(){const n=INV.cx;setText($('cxBadge'),String(n));$('cxBtn').classList.toggle('tem',n>0);setText($('cxN'),n===1?'1 caixa para abrir':n+' caixas para abrir');
- if(!CXS.spin){setText($('cxGo'),n>0?'ABRIR CAIXA':'SEM CAIXAS');setText($('cxHint'),n>0?'Cada partida vencida dá mais uma caixa.':'Vença uma partida para ganhar uma caixa.');}}
+function cxBadge(){const n=INV.cx;setText($('cxBadge'),TESTE?'∞':String(n));$('cxBtn').classList.toggle('tem',n>0);setText($('cxN'),TESTE?'MODO TESTE · caixas infinitas':n===1?'1 caixa para abrir':n+' caixas para abrir');
+ if(!CXS.spin){setText($('cxGo'),n>0?'ABRIR CAIXA':'SEM CAIXAS');setText($('cxHint'),TESTE?'Modo teste: abra quantas quiser. Para o jogo de verdade, tire o ?teste do link.':n>0?'Cada partida vencida dá mais uma caixa.':'Vença uma partida para ganhar uma caixa.');}}
 function cxGanhou(){$('cxBtn').classList.add('novo');setTimeout(()=>$('cxBtn').classList.remove('novo'),6000);}
 function cxAbrir(tab){audioInit();$('cx').hidden=false;CXS.open=true;cxBadge();cxTab(tab||'abrir');if(!$('cxTrack').children.length)cxVitrine();}
 function cxFechar(){if(CXS.spin)return;revStop();$('cx').hidden=true;CXS.open=false;}
@@ -67,7 +67,7 @@ const NCARD=64;
 const tick=()=>{tone(1650+Math.random()*450,.03,.055,'square');nz(5200,.02,.04,'highpass');};
 function abrirCaixa(){if(CXS.spin)return;const go=$('cxGo');
  if(INV.cx<=0){go.classList.remove('nope');void go.offsetWidth;go.classList.add('nope');tone(180,.18,.08,'sawtooth');return;}
- audioInit();revStop();INV.cx--;const win=sortearItem();addItem(win.id);CXS.last=win;cxBadge();
+ audioInit();revStop();if(TESTE)INV.cx=99;else INV.cx--;const win=sortearItem();addItem(win.id);CXS.last=win;cxBadge();
  const WI=50+Math.floor(Math.random()*7),L=[];for(let i=0;i<NCARD;i++)L.push(sortearItem(Math.random()*100));L[WI]=win;
  if(win.t!=='f'&&win.t!=='m'&&Math.random()<.6){const kn=ITENS.filter(x=>x.t==='f');L[WI+(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*3))]=kn[Math.floor(Math.random()*kn.length)];}
  for(let i=WI+3;i>=WI-10;i--)thumbReq(L[i],true);
@@ -83,7 +83,7 @@ function fimGiro(card,it){card.classList.add('won');tone(it.t==='f'||it.t==='m'?
 function mostrarItem(it){const W=$('cxWin');W.className='cx-win t-'+it.t;W.style.setProperty('--tc',RAR[it.t].cor);W.hidden=false;
  setText($('cxWt'),RAR[it.t].n.toUpperCase());const h=$('cxWn');h.textContent='';const sp=document.createElement('span');sp.textContent=(it.tipo==='faca'?'★ ':'')+it.n+' | ';h.append(sp,it.s);
  setText($('cxWs'),'Chance de sair: '+pct(it.ch)+' · você tem '+(INV.it[it.id]|0));
- const eq=$('cxEq'),ja=equipado(it);eq.disabled=ja;eq.textContent=ja?'EQUIPADO ✓':'EQUIPAR';$('cxMore').hidden=INV.cx<=0;setText($('cxMore'),'ABRIR OUTRA ('+INV.cx+')');
+ const eq=$('cxEq'),ja=equipado(it);eq.disabled=ja;eq.textContent=ja?'EQUIPADO ✓':'EQUIPAR';$('cxMore').hidden=INV.cx<=0;setText($('cxMore'),TESTE?'ABRIR OUTRA':'ABRIR OUTRA ('+INV.cx+')');
  revStart(it);if(it.t==='l'||it.t==='f'||it.t==='m')confete(RAR[it.t].cor,it.t==='m'?280:it.t==='f'?200:120);fanfarra(it.t);}
 function revStart(it){const P=prv();if(P.fail)return;const cvs=$('cxPrev');P.r.setSize(cvs.width,cvs.height,false);P.mode='r';
  const h=prvHolder(it);P.sc.add(h);fitCam(h,cvs.width/cvs.height,h.userData.knife?.92:1.14,h.userData.knife);CXS.rv={h,t0:performance.now()/1000,ctx:cvs.getContext('2d'),knife:h.userData.knife};cancelAnimationFrame(CXS.raf);revLoop();}
