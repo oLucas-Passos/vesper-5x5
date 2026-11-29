@@ -77,7 +77,7 @@ const MKP=[[[0,-.0134,.036,-.012,.075],[12,.0134,.034,-.012,.06]],[[1,-.0134,.03
  [[7,-.0175,.036,0,.09],[12,.0175,.033,.07,.07]],[[8,-.0136,-.045,-.086,.068],[12,.0136,-.045,-.086,.068]],[[9,-.0136,0,-.04,.085],[12,.0136,0,-.04,.07]],[[10,-.0154,.039,.065,.08]]];
 function skinWeapons(){WEAP.forEach((w,i)=>{const fin=WFIN[i]||{};
  w.g.traverse(o=>{if(!o.isMesh)return;const k=WBASE.get(o.material);if(!k)return;const nm=k==='gun2'?WM.anod2:fin[k]||({gun:WM.anod,poly:WM.pBlk,steel:WM.stl,rubber:WM.rub,tan:WM.pTan,od:WM.pOD,ss:WM.inox})[k];
-  o.geometry=boxProjUV(o.geometry);o.material=nm;o.userData.m0=nm;});
+  o.geometry=boxProjUV(o.geometry);o.material=nm;o.userData.m0=nm;o.userData.role=k;o.userData.def=nm;});
  for(const[sl,x,y,z,wd]of MKP[i]||[])mkPlane(sl,wd,wd/4,x,y,z,w.slide||w.g);});
  if(gfxApplied)applyGfx();}
 skinWeapons();
@@ -100,7 +100,7 @@ function graspW(w){if(!SK.ok||w.gDone||!SK.arms[0].tips)return;w.gDone=true;
    for(const t of[.3,.6,.9])for(const l of[-.018,0,.018])need=Math.max(need,.002-cylDist(A.k.clone().multiplyScalar(t).addScaledVector(xl,l).addScaledVector(zl,-.0115),cs));
    if(need<=0)break;rp.addScaledVector(zr,need+.0015);}
   const cs=cylLocal(cyl,handMat(A,rp,rq)),c=w[s+'c'].map(a=>a.slice());
-  A.fin.forEach((f,i)=>{if(s==='r'&&i===0)return;c[i]=graspChain(f,A.tips[i],cs,[-.35,-.1,-.05],[1.6,1.7,1.25]);});w[s+'c']=c;
+  A.fin.forEach((f,i)=>{if(s==='r'&&i===0&&!w.melee)return;c[i]=graspChain(f,A.tips[i],cs,[-.35,-.1,-.05],[1.6,1.7,1.25]);});w[s+'c']=c;
   const T=A.th,pre=new THREE.Matrix4().compose(T[0].b.position,T[0].b.quaternion,ONE3),th=graspChain([T[1],T[2]],A.ttip,cs,[-.25,-.15],[1.1,1.1],pre),t=w[s+'t'].slice();t[3]=th[0];t[4]=th[1];w[s+'t']=t;}}
 function poseW(){if(SK.ok&&CW){graspW(CW);poseSK(SK.arms[0],CW.rc,CW.rt);poseSK(SK.arms[1],CW.lc,CW.lt);}}
 const WL=$('wl'),WN=$('wn');let wlT=0;

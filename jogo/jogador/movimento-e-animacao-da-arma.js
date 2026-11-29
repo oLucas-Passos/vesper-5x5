@@ -49,10 +49,11 @@ function updatePlayer(dt){const can=started&&!paused&&me.alive&&RS.ph!=='pre'&&!
  pl.pos.x+=pl.vel.x*dt;pl.pos.z+=pl.vel.z*dt;MAP.collide(pl.pos,.32,pl.h,.45);
  stepY(dt,can);if(!wasG&&pl.ground&&sh&&pl.mode!==2&&Math.hypot(pl.vel.x,pl.vel.z)>4.2&&pl.slideCd<=0)startSlide();
  pl.crS+=((pl.mode===1?1:0)-pl.crS)*Math.min(1,dt*12);pl.slS+=((pl.mode===2?1:0)-pl.slS)*Math.min(1,dt*12);
- ST.sprint=clamp(ST.sprint+(sprint?dt:-dt)*5,0,1);const wantAds=can&&mouseR&&!sprint&&ST.reload<0&&ST.inspect<0&&ST.next<0;ST.ads=clamp(ST.ads+(wantAds?dt:-dt)/CW.adsT,0,1);
+ ST.sprint=clamp(ST.sprint+(sprint?dt:-dt)*5,0,1);const wantAds=can&&mouseR&&!CW.melee&&!sprint&&ST.reload<0&&ST.inspect<0&&ST.next<0;ST.ads=clamp(ST.ads+(wantAds?dt:-dt)/CW.adsT,0,1);
  ST.cd-=dt;
  if(ST.reload>=0&&CW.rtype==='shell'&&mouseL&&pl.ammo>0&&ST.reload>.3){ST.reload=-1;ST.cd=Math.max(ST.cd,.12);}
- if(can&&mouseL&&ST.cd<=0&&ST.sprint<.2&&ST.reload<0&&ST.act<0&&ST.draw>=1&&ST.next<0&&(CW.auto||ST.pull)){if(ST.inspect>=0)ST.inspect=-1;if(pl.ammo>0)fire();else{mouseL=false;ST.pull=false;click();startReload();}}
+ if(CW.melee)meleeTick(dt,can);
+ else if(can&&mouseL&&ST.cd<=0&&ST.sprint<.2&&ST.reload<0&&ST.act<0&&ST.draw>=1&&ST.next<0&&(CW.auto||ST.pull)){if(ST.inspect>=0)ST.inspect=-1;if(pl.ammo>0)fire();else{mouseL=false;ST.pull=false;click();startReload();}}
  if(ST.act>=0){const a0=ST.act;ST.act+=dt;const ej=CW.act==='pump'?.24:.45;if(a0<ej&&ST.act>=ej){ejectShell();nz(CW.act==='pump'?600:1100,.07,.2,'bandpass');}if(CW.act==='bolt'&&a0<.12&&ST.act>=.12)nz(1500,.04,.12,'bandpass');if(ST.act>=CW.actDur)ST.act=-1;}
  if(ST.reload>=0){const r0=ST.reload;ST.reload+=dt;
   if(CW.rtype==='shell'){const c=Math.floor((ST.reload-.35)/.5);if(ST.reload>.35&&c>ST.rc&&ST.rend<0){ST.rc=c;if(c>0&&pl.ammo<CW.magSize&&pl.res>0){pl.ammo++;pl.res--;nz(800,.05,.18,'bandpass');}}
@@ -80,7 +81,8 @@ function updateGun(dt){const a=ease(ST.ads),sp=Math.min(1,Math.hypot(pl.vel.x,pl
  if(CW.bolt){let l=0,bk=0,hw=0;if(ST.act>=0){const t=ST.act;hw=seg(t,0,.16)*(1-seg(t,.85,1.02));l=seg(t,.14,.26)*(1-seg(t,.7,.82));bk=seg(t,.28,.46)*(1-seg(t,.5,.68));rz-=.12*hw;rx+=.04*hw;}
   CW.bolt.rotation.z=l*1.15;CW.bolt.position.z=.065*bk;if(hw>0){const c=Math.cos(l*1.15),sn=Math.sin(l*1.15);TV.set(.05*c+.002*sn,BORE+.05*sn-.002*c,.078+.065*bk).add(KNOFF);TV.sub(TV3.copy(KP).applyQuaternion(QBOLT));RH_.root.position.lerp(TV,hw);RH_.root.quaternion.slerp(QBOLT,hw);}}
  if(CW.slide){ST.slide=Math.max(0,ST.slide-dt*16);const lock=pl.ammo===0&&!(ST.reload>=0&&ST.reload*RDUR/CW.rdur>1.5);CW.slide.position.z=lock?.026:ST.slide>0?.026*Math.sin(Math.PI*(1-ST.slide)):0;}
- if(ST.inspect>=0){const t=ST.inspect,p1=seg(t,0,.7)*(1-seg(t,1.5,2.1)),p2=seg(t,1.5,2.1)*(1-seg(t,2.7,3.4));ry+=1.05*p1-.25*p2;rz+=.55*p1-.42*p2;rx+=.1*p1+.2*p2;rig.position.x+=-.06*p1-.02*p2;rig.position.y+=.04*p1+.03*p2;rig.position.z+=.03*p1;}
+ if(ST.inspect>=0&&!CW.melee){const t=ST.inspect,p1=seg(t,0,.7)*(1-seg(t,1.5,2.1)),p2=seg(t,1.5,2.1)*(1-seg(t,2.7,3.4));ry+=1.05*p1-.25*p2;rz+=.55*p1-.42*p2;rx+=.1*p1+.2*p2;rig.position.x+=-.06*p1-.02*p2;rig.position.y+=.04*p1+.03*p2;rig.position.z+=.03*p1;}
+ if(CW.melee){const k=meleeAnim();rig.position.x+=k[0];rig.position.y+=k[1];rig.position.z+=k[2];rx+=k[3];ry+=k[4];rz+=k[5];}
  rig.rotation.set(rx,ry,rz);
  flashS.visible=ST.flash>0;if(ST.flash>0){flashS.material.rotation=Math.random()*6.3;flashS.scale.setScalar(CW.flash*(1+Math.random()*.55));}
  const fl=ST.flash>0?3:0;vFlash.intensity=fl;flashW.intensity=fl*1.2;ST.flash-=dt;

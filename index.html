@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-versao="14">
+<html lang="pt-BR" data-versao="15">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -13,12 +13,12 @@
 <link rel="stylesheet" href="estilos/hud/partida-placar-e-avisos.css">
 <link rel="stylesheet" href="estilos/telas/apelido-e-equipes.css">
 <link rel="stylesheet" href="estilos/telas/salas.css">
+<link rel="stylesheet" href="estilos/telas/roleta-e-inventario.css">
 </head>
-<body>
 <body>
 <canvas id="c"></canvas>
 <div class="hud" id="hud" hidden>
-  <div class="keys"><span><b>Clique</b>atira</span><span><b>Botão dir.</b>mira</span><span><b>R</b>recarrega</span><span><b>Shift</b>desliza / agacha</span><span><b>WASD</b>anda</span><span><b>Espaço</b>pula</span><span><b>1–0, −</b>armas</span><span><b>Q</b>anterior</span><span><b>Roda</b>troca</span><span><b>Tab</b>placar</span><span><b>Enter</b>chat</span><span style="opacity:.55">VESPER 5x5 · v14</span></div>
+  <div class="keys"><span><b>Clique</b>atira</span><span><b>Botão dir.</b>mira</span><span><b>R</b>recarrega</span><span><b>Shift</b>desliza / agacha</span><span><b>WASD</b>anda</span><span><b>Espaço</b>pula</span><span><b>1–0, −</b>armas</span><span><b>V</b>faca</span><span><b>F</b>inspeciona</span><span><b>Q</b>anterior</span><span><b>Roda</b>troca</span><span><b>Tab</b>placar</span><span><b>Enter</b>chat</span><span style="opacity:.55">VESPER 5x5 · v15</span></div>
   <div class="fps" id="fps"><i></i><b id="fpsn">--</b><span id="fpsx"></span></div>
   <div class="xh" id="xh"><i></i><i></i><i></i><i></i></div>
   <div class="rel" id="rel"></div><div class="zone" id="zone"></div><div class="toast" id="toast"></div><div class="team" id="team"></div>
@@ -46,6 +46,7 @@
      <div class="fl">Armas liberadas <span><button type="button" id="cAll" class="mini">todas</button><button type="button" id="cPist" class="mini">só pistolas</button></span></div><div class="wgrid" id="cW"></div>
      <div class="teams"><button id="cOk" type="button">CRIAR SALA</button><button id="cCancel" type="button" class="ghost">VOLTAR</button></div></div>
     <div id="inroom" hidden><p class="rinfo" id="roomInfo"></p><div class="teams"><button id="go" type="button">EQUIPE AZUL</button><button id="goB" type="button" class="b">EQUIPE VERMELHA</button></div><button id="leaveBtn" type="button" class="ghost">SAIR DA SALA</button></div>
+    <div class="cxm"><button id="cxBtn" type="button" class="cxb">CAIXAS<b id="cxBadge">0</b></button><button id="invBtn" type="button" class="ghost">INVENTÁRIO</button></div>
     <button id="gfxBtn" type="button" class="ghost">GRÁFICOS</button>
     <div id="gfx" hidden><div class="gp" id="gfxP"></div>
      <label class="rs">Resolução<span><input id="gRs" type="range" min="35" max="150" step="5"><b id="gRsV">85%</b></span></label>
@@ -61,6 +62,26 @@
     <p class="small" id="lockmsg">Esc pausa. Funciona melhor com teclado e mouse.</p>
     <p class="small" style="opacity:.55">Braços: avatar riggado da Ready Player Me (exemplos do three.js), com uniforme e luvas recoloridos. Mapa, prédios, texturas e objetos gerados por código.</p>
   </div>
+<!-- CAIXA VESPER: roleta, inventário e chances (código em jogo/itens/roleta/roleta.js, visual em estilos/telas/roleta-e-inventario.css) -->
+<div class="cx" id="cx" hidden>
+  <div class="cx-box" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
+    <header class="cx-hd">
+      <div class="cx-tt"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16 24 8l18 8v18l-18 8-18-8z" fill="#2a2210" stroke="#ffc23a" stroke-width="2" stroke-linejoin="round"/><path d="M6 16l18 8 18-8M24 24v18" fill="none" stroke="#ffc23a" stroke-width="2" stroke-linejoin="round"/><path d="M15 11.7 33 20" stroke="#ffe08a" stroke-width="2.4"/></svg><div><b id="cxTitle">CAIXA VESPER</b><span id="cxN">0 caixas para abrir</span></div></div>
+      <nav class="cx-tabs"><button type="button" data-tab="abrir" class="on">ABRIR</button><button type="button" data-tab="inv">INVENTÁRIO</button><button type="button" data-tab="ch">CHANCES</button></nav>
+      <button type="button" class="cx-x" id="cxX" aria-label="Fechar">✕</button>
+    </header>
+    <section class="cx-pane" id="cxP-abrir">
+      <div class="cx-reel" id="cxReel"><div class="cx-track" id="cxTrack"></div><i class="cx-mk"></i></div>
+      <div class="cx-act"><button type="button" class="cx-go" id="cxGo">ABRIR CAIXA</button><p class="cx-hint" id="cxHint" aria-live="polite"></p></div>
+      <div class="cx-odds" id="cxOdds"></div>
+    </section>
+    <section class="cx-pane" id="cxP-inv" hidden><div class="cx-inv" id="cxInv"></div></section>
+    <section class="cx-pane" id="cxP-ch" hidden><div class="cx-ch" id="cxCh"></div></section>
+  </div>
+  <div class="cx-win" id="cxWin" hidden><div class="cx-wbg"></div><div class="cx-wc"><small id="cxWt"></small><canvas id="cxPrev" width="960" height="540"></canvas><h2 id="cxWn"></h2><p id="cxWs"></p>
+    <div class="cx-wb"><button type="button" id="cxEq">EQUIPAR</button><button type="button" id="cxMore">ABRIR OUTRA</button><button type="button" id="cxOk" class="ghost">CONTINUAR</button></div></div></div>
+  <canvas class="cx-fx" id="cxFx"></canvas>
+</div>
 <!-- motor 3D (three.js) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>

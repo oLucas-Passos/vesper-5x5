@@ -7,7 +7,7 @@ function aliveIn(team){let n=0;if(ME.alive&&pl.team===team)n++;for(const e of en
 function allPlayers(){const L=[];if(me.joined)L.push(ME);for(const e of ents.values())if(e.pl)L.push(e);for(const b of bots.values())L.push(b);return L;}
 const kOf=c=>c.isMe?me.k:(c.k|0);
 function memberCount(T){let n=humans(T);for(const b of bots.values())if(b.team===T)n++;return n;}
-function pickBotW(seed){const ok=BOTW.filter(wOK);if(ok.length)return ok[Math.abs(seed)%ok.length];const any=WEAP.map((w,i)=>i).filter(wOK);return any.length?any[Math.abs(seed)%any.length]:5;}
+function pickBotW(seed){const ok=BOTW.filter(wOK);if(ok.length)return ok[Math.abs(seed)%ok.length];const any=WEAP.slice(0,NGUN).map((w,i)=>i).filter(wOK);return any.length?any[Math.abs(seed)%any.length]:5;}
 function fillBots(){if(CFG.m==='d'){for(const b of[...bots.values()])if(b.team!=='D'){dropAv(b.av);bots.delete(b.id);}
   const need=CFG.b?Math.max(0,CFG.mx-humans('D')):0,mine=[...bots.values()].sort((a,b)=>+a.id.slice(2)-+b.id.slice(2));
   for(let i=need;i<mine.length;i++){dropAv(mine[i].av);bots.delete(mine[i].id);}

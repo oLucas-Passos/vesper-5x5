@@ -3,7 +3,7 @@
 'use strict';
 /* ---------- HUD, FPS, entrada ---------- */
 const H={mag:$('mag'),res:$('res'),rel:$('rel'),xh:$('xh'),fps:$('fps'),fpsn:$('fpsn'),fpsx:$('fpsx')};let pf=0,pt=0;
-function hud(raw){setText(H.mag,String(pl.ammo));setText(H.res,String(pl.res));setText(H.rel,ST.reload>=0?'RECARREGANDO':pl.ammo===0&&pl.res===0?'SEM MUNIÇÃO':pl.ammo===0?'APERTE R':'');
+function hud(raw){if(CW.melee){setText(H.mag,'—');setText(H.res,'—');setText(H.rel,'');}else{setText(H.mag,String(pl.ammo));setText(H.res,String(pl.res));setText(H.rel,ST.reload>=0?'RECARREGANDO':pl.ammo===0&&pl.res===0?'SEM MUNIÇÃO':pl.ammo===0?'APERTE R':'');}
  const o=ST.ads>.4||ST.sprint>.3?'0':'1';if(H.xh._o!==o){H.xh._o=o;H.xh.style.opacity=o;}const g=Math.round(5+ST.recX*90+(pl.mode===2?.4:Math.min(1,Math.hypot(pl.vel.x,pl.vel.z)/5.6))*6)+'px';if(H.xh._g!==g){H.xh._g=g;H.xh.style.setProperty('--g',g);}
  wlT-=raw;const wo=wlT>0?'1':'0';if(WL._o!==wo){WL._o=wo;WL.style.opacity=wo;}
  toastT-=raw;if(toastT<=0&&toastT>-1){toastT=-2;$('toast').style.opacity='0';}
@@ -18,6 +18,6 @@ document.addEventListener('mousemove',e=>{if(!started||paused)return;if(skip>0){
 document.addEventListener('mousedown',e=>{if(!started||paused)return;if(e.button===0){mouseL=true;ST.pull=true;}if(e.button===2)mouseR=true;});
 document.addEventListener('mouseup',e=>{if(e.button===0)mouseL=false;if(e.button===2)mouseR=false;});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(!started||paused||chatOpen||document.activeElement===$('chatin'))return;keys[e.code]=true;if(e.code==='KeyR')startReload();if(/^Digit[0-9]$/.test(e.code)){const d=+e.code[5];switchTo(d===0?9:d-1);}if(e.code==='Minus')switchTo(10);if(e.code==='KeyQ'&&lastW>=0)switchTo(lastW);if(e.code==='KeyF'&&ST.reload<0&&ST.inspect<0)ST.inspect=0;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();});
+addEventListener('keydown',e=>{if(!started||paused||chatOpen||document.activeElement===$('chatin'))return;keys[e.code]=true;if(e.code==='KeyR')startReload();if(/^Digit[0-9]$/.test(e.code)){const d=+e.code[5];switchTo(d===0?9:d-1);}if(e.code==='Minus')switchTo(10);if(e.code==='KeyV')switchTo(NGUN);if(e.code==='KeyQ'&&lastW>=0)switchTo(lastW);if(e.code==='KeyF'&&ST.reload<0&&ST.inspect<0)ST.inspect=0;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();});
 let wheelT=0;addEventListener('wheel',e=>{if(!started||paused||performance.now()-wheelT<140)return;wheelT=performance.now();const n=WEAP.length,b=ST.next>=0?ST.next:cwi;{let j=b;for(let k=0;k<n;k++){j=(j+(e.deltaY>0?1:-1)+n)%n;if(typeof wOK!=='function'||wOK(j))break;}switchTo(j);}},{passive:true});
 addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{keys={};mouseL=mouseR=false;});

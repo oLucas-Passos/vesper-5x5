@@ -1,6 +1,8 @@
 # VESPER 5x5
 
-FPS de navegador feito com three.js: bairro europeu, 11 armas, bots, salas numeradas (1 a 9) e modos equipes, mata-mata e rouba-bandeira. Multiplayer sem login (conexão direta entre navegadores).
+FPS de navegador feito com three.js: bairro europeu, 11 armas + faca, bots, salas numeradas (1 a 9) e modos equipes, mata-mata e rouba-bandeira. Multiplayer sem login (conexão direta entre navegadores).
+
+Cada partida vencida dá uma **CAIXA VESPER**: a roleta sorteia 1 entre 10 facas e 40 skins de armas (a Karambit | Aurora tem 1% de chance).
 
 ## Rodar no seu PC
 
@@ -32,6 +34,12 @@ ou a extensão **Live Server** do VS Code. Não tem passo de build: mexeu em qua
 | Prédios, janelas, portas, telhados | `mapa/4-predios/` |
 | Interiores (Lumière, padaria, garagem) | `mapa/7-interiores/` |
 | Céu, sol, neblina | `mapa/3-ceu-e-luz/ceu-sol-e-neblina.js` |
+| Chances da caixa, lista de facas e skins (nome, raridade, cores) | `jogo/itens/catalogo.js` |
+| Desenho dos padrões das skins (camuflado, fade, galáxia...) | `jogo/itens/padroes-de-skin.js` |
+| Formato 3D de cada faca | `jogo/itens/facas/modelos-das-facas.js` |
+| Dano, alcance e animação da faca, pegada na mão | `jogo/itens/facas/faca-na-mao.js` |
+| Quando se ganha caixa, o que fica salvo | `jogo/itens/inventario.js` |
+| A roleta, a revelação do item, inventário e chances | `jogo/itens/roleta/roleta.js` (visual: `estilos/telas/roleta-e-inventario.css`) |
 
 ## Estrutura
 
@@ -40,7 +48,7 @@ index.html                 a página (marcação do HUD e dos menus)
 estilos/                   todo o CSS
   base/                    cores e tela cheia
   hud/                     vida, munição, mira, placar, avisos, minimapa
-  telas/                   menu inicial, apelido/equipes, salas
+  telas/                   menu inicial, apelido/equipes, salas, caixa/roleta
 jogo/                      o código do jogo
   carregador.js            ORDEM em que tudo carrega (mapa e jogo)
   laco-principal.js        roda a cada quadro e chama o resto
@@ -52,6 +60,9 @@ jogo/                      o código do jogo
     acabamento/            texturas e marcações das armas
     modelos/               modelo do fuzil original
     bracos/  maos/  visual/
+  itens/                   CAIXA VESPER: catálogo, skins, inventário
+    facas/                 modelos das facas e a faca na mão (tecla V)
+    roleta/                roleta, revelação, inventário e chances
   jogador/                 movimento, tiro, recarga, animação da arma
   efeitos/                 marcas, faíscas, cápsulas, som
   interface/               HUD, FPS, teclado, placar da partida
@@ -73,6 +84,14 @@ recursos/modelos/          braços e personagem (glTF em .json)
 - **Os arquivos do `mapa/` são pedaços de um texto só.** Eles são colados um atrás do outro na ordem numerada; uma função pode começar num arquivo e continuar no seguinte. Mexa dentro do que já existe.
 - **Os arquivos do `jogo/` compartilham as variáveis.** Algo criado com `const` num arquivo pode ser usado nos arquivos que vêm depois.
 - Mudou e não apareceu no site? **Ctrl+F5** (o GitHub Pages guarda cópia por alguns minutos). Se quiser forçar para todo mundo, aumente o `data-versao` no `index.html`.
+
+## Caixas, facas e skins
+
+- **Ganhar caixa:** vencer uma partida (equipes/rouba-bandeira: sua equipe; mata-mata: você). Todo mundo começa com 1 caixa de boas-vindas.
+- **Sorteio:** acontece antes da roleta girar, com o gerador aleatório seguro do navegador. Cada raridade divide a chance igualmente entre os seus itens (tabela `CHANCE_DA_RARIDADE`, a soma tem que dar 100).
+- **Inventário:** fica salvo no navegador de cada um (localStorage `vesper.inv`). Trocar de navegador/PC = inventário novo.
+- **Faca:** tecla V. Clique = golpe (34), botão direito = estocada (62), pelas costas = 90/100. F inspeciona. Ela sempre pode ser usada, mesmo com armas bloqueadas na sala.
+- **Nunca troque o `id` de um item que já existe** no catálogo: é ele que fica salvo no inventário de quem já ganhou.
 
 ## Trabalhando em dupla
 

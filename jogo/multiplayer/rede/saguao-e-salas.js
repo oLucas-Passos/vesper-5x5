@@ -3,7 +3,7 @@
 'use strict';
 /* ---------- salas: saguão (lista de salas abertas) e salas numeradas de 1 a 9 ---------- */
 function cfgArr(){return[CFG.m,CFG.mx,CFG.w,CFG.b,CFG.n];}
-function readCfg(a){if(!Array.isArray(a))return null;const m=a[0]==='d'||a[0]==='f'?a[0]:'t';return{m,mx:clamp(num(a[1],10)|0,2,10),w:(num(a[2],0)>>>0)&((1<<WEAP.length)-1)||(1<<WEAP.length)-1,b:a[3]?1:0};}
+function readCfg(a){if(!Array.isArray(a))return null;const m=a[0]==='d'||a[0]==='f'?a[0]:'t';return{m,mx:clamp(num(a[1],10)|0,2,10),w:(num(a[2],0)>>>0)&((1<<NGUN)-1)||(1<<NGUN)-1,b:a[3]?1:0};}
 function adoptCfg(a){const c=readCfg(a);if(!c)return;const ch=c.m!==CFG.m||c.mx!==CFG.mx||c.w!==CFG.w||c.b!==CFG.b;Object.assign(CFG,c);const was=cfgOk;cfgOk=true;
  if(ch||!was){markWL();if(!wOK(cwi))equip(firstOK());if(CFG.m==='d'&&me.joined&&pl.team!=='D')pl.team='D';if(CFG.m!=='d'&&pl.team==='D'){pl.team='';me.joined=false;me.alive=false;}showInRoom();updateNet();}}
 function markWL(){[...WL.children].forEach((d,k)=>d.classList.toggle('off',!wOK(k)));}
@@ -15,7 +15,7 @@ function updateNet(){const n=humanCount();let t;
  const set=(b,main,sub)=>{const k=main+'|'+sub;if(b._k===k)return;b._k=k;b.replaceChildren(main);const sm=document.createElement('small');sm.textContent=sub;b.append(sm);};
  if(CFG.m==='d'){$('goB').hidden=true;set($('go'),started&&me.joined?'CONTINUAR':'ENTRAR NA PARTIDA',n+' de '+CFG.mx+' jogadores');}
  else{$('goB').hidden=false;for(const T of['A','B']){const h=humans(T),b=$(T==='A'?'go':'goB');set(b,started&&me.joined?(T===pl.team?'CONTINUAR':'TROCAR P/ '+TNAME[T]):'EQUIPE '+TNAME[T],h+' de '+teamCap()+(CFG.b?', o resto é bot':''));}}
- setText($('roomInfo'),'Sala '+CFG.n+' · '+MODEN[CFG.m]+' · até '+CFG.mx+' jogadores · '+WEAP.filter((w,i)=>wOK(i)).length+' de '+WEAP.length+' armas');}
+ setText($('roomInfo'),'Sala '+CFG.n+' · '+MODEN[CFG.m]+' · até '+CFG.mx+' jogadores · '+WEAP.filter((w,i)=>i<NGUN&&wOK(i)).length+' de '+NGUN+' armas');}
 function lobbyPres(force){if(!LOBBY)return;const p={g:3,n:me.name,s:inRoom?CFG.n:0,cfg:inRoom&&cfgOk&&amHost()?cfgArr():null};const j=JSON.stringify(p);if(!force&&j===lastLobbyJ)return;lastLobbyJ=j;LOBBY.presence(p).catch(()=>{});}
 function roomsList(){const R={};if(!LOBBY)return R;let L;try{L=LOBBY.peers();}catch(e){return R;}
  for(const p of L){const pr=p.presence;if(!pr||pr.g!==3)continue;const n=num(pr.s,0)|0;if(n<1||n>9)continue;const r=R[n]||(R[n]={n,cnt:0,cfg:null,host:''});r.cnt++;if(Array.isArray(pr.cfg)){r.cfg=readCfg(pr.cfg);r.raw=pr.cfg;r.host=clean(pr.n,14)||'Jogador';}}
@@ -29,7 +29,7 @@ function renderLobby(){if(inRoom)return;const R=roomsList(),box=$('rooms'),ns=Ob
  if(!rows.length){const e=document.createElement('p');e.className='small';e.textContent=net==='off'?'Sem conexão com os outros agora.':'Nenhuma sala aberta. Crie a sala 1 e chame a galera.';rows.push(e);}
  box.replaceChildren(...rows);}
 /* formulário de criação */
-const NEW={n:1,m:'t',mx:10,b:1,w:(1<<WEAP.length)-1};
+const NEW={n:1,m:'t',mx:10,b:1,w:(1<<NGUN)-1};
 function renderCreate(){const R=roomsList();
  const seg=(id,opts,val,on)=>{$(id).replaceChildren(...opts.map(([v,l,dis])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.className=v===val?'on':'';b.disabled=!!dis;b.addEventListener('click',()=>{on(v);renderCreate();});return b;}));};
  if(R[NEW.n]){for(let i=1;i<=9;i++)if(!R[i]){NEW.n=i;break;}}
@@ -37,14 +37,14 @@ function renderCreate(){const R=roomsList();
  seg('cMode',[['t','Equipes'],['d','Mata-mata'],['f','Rouba-bandeira']],NEW.m,v=>NEW.m=v);setText($('cModeD'),MODED[NEW.m]);
  seg('cBots',[[1,'Sim'],[0,'Não']],NEW.b,v=>NEW.b=v);
  $('cMx').value=NEW.mx;setText($('cMxV'),NEW.mx+(NEW.m==='d'?' jogadores':' ('+Math.ceil(NEW.mx/2)+' por equipe)'));
- $('cW').replaceChildren(...WEAP.map((w,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!!((NEW.w>>i)&1);c.addEventListener('change',()=>{NEW.w=c.checked?NEW.w|(1<<i):NEW.w&~(1<<i);renderCreate();});l.append(c,' '+w.name);return l;}));
+ $('cW').replaceChildren(...WEAP.slice(0,NGUN).map((w,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!!((NEW.w>>i)&1);c.addEventListener('change',()=>{NEW.w=c.checked?NEW.w|(1<<i):NEW.w&~(1<<i);renderCreate();});l.append(c,' '+w.name);return l;}));
  $('cOk').disabled=!NEW.w||!!R[NEW.n];setText($('cOk'),!NEW.w?'ESCOLHA PELO MENOS 1 ARMA':'CRIAR SALA '+NEW.n);}
 function showLobby(){$('lobby').hidden=false;$('create').hidden=true;$('inroom').hidden=true;lobbyK='';renderLobby();updateNet();}
 function showCreate(){$('lobby').hidden=true;$('create').hidden=false;$('inroom').hidden=true;renderCreate();}
 function showInRoom(){$('lobby').hidden=true;$('create').hidden=true;$('inroom').hidden=!inRoom;updateNet();}
 $('mkBtn').addEventListener('click',showCreate);$('cCancel').addEventListener('click',showLobby);
 $('cMx').addEventListener('input',e=>{NEW.mx=+e.target.value;renderCreate();});
-$('cAll').addEventListener('click',()=>{NEW.w=(1<<WEAP.length)-1;renderCreate();});$('cPist').addEventListener('click',()=>{NEW.w=0;WEAP.forEach((w,i)=>{if(WK[i]===0)NEW.w|=1<<i;});renderCreate();});
+$('cAll').addEventListener('click',()=>{NEW.w=(1<<NGUN)-1;renderCreate();});$('cPist').addEventListener('click',()=>{NEW.w=0;WEAP.forEach((w,i)=>{if(i<NGUN&&WK[i]===0)NEW.w|=1<<i;});renderCreate();});
 $('cOk').addEventListener('click',()=>{if(!NEW.w)return;joinSala(NEW.n,{m:NEW.m,mx:NEW.mx,b:NEW.b,w:NEW.w});});
 $('leaveBtn').addEventListener('click',()=>leaveSala());
 function resetMatch(){for(const e of ents.values())dropAv(e.av);ents.clear();for(const b of bots.values())dropAv(b.av);bots.clear();Object.assign(RS,{rd:0,ph:'wait',end:0,sA:0,sB:0,mt:0,win:'',mo:0});lastRound=0;
