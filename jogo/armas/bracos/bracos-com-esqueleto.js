@@ -20,6 +20,16 @@ function dropButtons(geo,tex){const im=tex.image,w=im.width,h=im.height,c=docume
  const brown=(u,v)=>{const x=Math.min(w-1,Math.max(0,u*w|0)),y=Math.min(h-1,Math.max(0,v*h|0)),i=(y*w+x)*4,r=a[i],gg=a[i+1],b=a[i+2];return r>55&&r<175&&gg<r*.78&&b<gg*.72&&(r*.3+gg*.59+b*.11)<120;};
  for(let t=0;t<src.length;t+=3){let u=0,v=0;for(let k=0;k<3;k++){u+=uv.getX(src[t+k]);v+=uv.getY(src[t+k]);}if(!brown(u/3,v/3))out.push(src[t],src[t+1],src[t+2]);}
  geo.setIndex(out);}
+/* luva tática: dedos mais "gordinhos". Cada vértice dos dedos é afastado do eixo do osso do dedo (mais quanto mais preso ao dedo ele está) */
+function fattenFingers(o,B,k){const g=o.geometry,pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,sk=o.skeleton,bones=sk.bones,G4=['getX','getY','getZ','getW'];
+ const bp=i=>new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).applyMatrix4(o.bindMatrixInverse),seg=new Map();
+ for(const sd of['Right','Left'])for(const f of['Thumb','Index','Middle','Ring','Pinky'])for(let n=1;n<=4;n++){const i=bones.indexOf(B[sd+'Hand'+f+n]);if(i<0)continue;
+  const a=bones.indexOf(B[sd+'Hand'+f+(n<4?n:n-1)]),b=bones.indexOf(B[sd+'Hand'+f+(n<4?n+1:n)]);if(a<0||b<0||a===b)continue;const A=bp(a),ax=bp(b).sub(A);if(ax.lengthSq()<1e-8)continue;seg.set(i,{A,ax});}
+ const v=new THREE.Vector3(),c=new THREE.Vector3();
+ for(let i=0;i<pos.count;i++){let wf=0,best=-1,bw=0;for(let q=0;q<4;q++){const w=sw[G4[q]](i),bi=si[G4[q]](i);if(seg.has(bi)){wf+=w;if(w>bw){bw=w;best=bi;}}}
+  if(wf<.25)continue;const S=seg.get(best);v.fromBufferAttribute(pos,i);const t=clamp(v.clone().sub(S.A).dot(S.ax)/S.ax.lengthSq(),-.3,1.3);
+  c.copy(S.A).addScaledVector(S.ax,t);v.sub(c).multiplyScalar(1+k*Math.min(1,wf)).add(c);pos.setXYZ(i,v.x,v.y,v.z);}
+ pos.needsUpdate=true;g.computeBoundingSphere();}
 function tightenCuffs(o,B,fn){const g=o.geometry,pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,sk=o.skeleton,bones=sk.bones,G4=['getX','getY','getZ','getW'];
  const sets=[['RightForeArm','RightHand'],['LeftForeArm','LeftHand']].map(([f,h])=>{const fi=bones.indexOf(B[f]),hi=bones.indexOf(B[h]),bp=i=>new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).applyMatrix4(o.bindMatrixInverse);const E=bp(fi),H=bp(hi);return{fi,hi,E,ax:H.sub(E)};});
  const v=new THREE.Vector3(),c=new THREE.Vector3();
@@ -37,6 +47,7 @@ function initSK(gl){const root=gl.scene,B={};root.traverse(o=>{if(o.isBone)B[o.n
  for(const n of['Head','LeftUpLeg','RightUpLeg'])if(B[n])B[n].scale.setScalar(.001);
  const SS=THREE.MathUtils.smoothstep;if(SK.cuffMesh)try{tightenCuffs(SK.cuffMesh,B,t=>1-.34*SS(t,.6,.95));}catch(e){console.warn('punhos',e);}
  if(SK.gloveMesh)try{tightenCuffs(SK.gloveMesh,B,t=>1+.36*SS(t,.76,.85)*(1-SS(t,.97,1.03)));}catch(e){console.warn('luvas',e);}
+ if(SK.gloveMesh)try{fattenFingers(SK.gloveMesh,B,.42);}catch(e){console.warn('dedos',e);}
  root.updateMatrixWorld(true);
  const FWD=new THREE.Vector3(0,0,1);
  for(const side of[1,-1]){const P=side>0?'Right':'Left',S=B[P+'Arm'],E=B[P+'ForeArm'],H=B[P+'Hand'];
