@@ -64,6 +64,7 @@ const JOGO=[
  "jogo/efeitos/marcas-faiscas-capsulas.js",
  "jogo/efeitos/som.js",
  "jogo/jogador/movimento-e-animacao-da-arma.js",
+ "jogo/armas/visual/mira-da-luneta.js",
  "jogo/interface/hud-fps-e-teclado.js",
  "jogo/multiplayer/regras-e-equipes.js",
  "jogo/multiplayer/personagens/soldados-terceira-pessoa.js",

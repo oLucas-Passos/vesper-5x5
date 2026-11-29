@@ -19,6 +19,7 @@ ou a extensão **Live Server** do VS Code. Não tem passo de build: mexeu em qua
 | Quero mudar... | Arquivo |
 |---|---|
 | Cadência, pente, recuo, mira de uma arma | `jogo/armas/arsenal/` (um arquivo por tipo de arma) |
+| Luneta da sniper em tela cheia (zoom, retícula) | `jogo/armas/visual/mira-da-luneta.js` |
 | Dano de cada arma (tabela `DMG`) | `jogo/multiplayer/regras-e-equipes.js` |
 | Cor/textura/acabamento das armas, marcações gravadas | `jogo/armas/acabamento/texturas-e-marcacoes.js` |
 | Andar, pular, agachar, deslizar, tiro, recarga, mira | `jogo/jogador/movimento-e-animacao-da-arma.js` |

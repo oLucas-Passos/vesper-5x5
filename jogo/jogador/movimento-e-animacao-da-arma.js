@@ -63,7 +63,7 @@ function updatePlayer(dt){const can=started&&!paused&&me.alive&&RS.ph!=='pre'&&!
  if(ST.next>=0){ST.draw=Math.max(0,ST.draw-dt/.2);if(ST.draw<=0){equip(ST.next);ST.next=-1;}}else ST.draw=Math.min(1,ST.draw+dt/.5);
  const sp=Math.hypot(pl.vel.x,pl.vel.z);ST.bob+=dt*sp*1.55;ST.shake=Math.max(0,ST.shake-dt*6);
  cam.position.set(pl.pos.x,pl.eye+Math.sin(ST.bob*2)*.012*Math.min(1,sp/4)*(pl.ground?1:0),pl.pos.z);cam.rotation.set(pl.pitch+(Math.random()-.5)*ST.shake*.004,pl.yaw,-.07*pl.slS);
- const fov=74/(1+CW.zoom*ease(ST.ads))+ST.sprint*4+pl.slS*6;if(Math.abs(cam.fov-fov)>.02){cam.fov=fov;cam.updateProjectionMatrix();}}
+ const fov=LUN.on?74/lunZoom():74/(1+CW.zoom*ease(ST.ads))+ST.sprint*4+pl.slS*6;if(Math.abs(cam.fov-fov)>.02){cam.fov=fov;cam.updateProjectionMatrix();}}
 function updateGun(dt){const a=ease(ST.ads),sp=Math.min(1,Math.hypot(pl.vel.x,pl.vel.z)/4.2),b=ST.bob,dk=Math.exp(-dt*14),dk2=Math.exp(-dt*9);
  ST.recZ*=dk;ST.recX*=dk2;ST.recY*=dk2;ST.swX*=Math.exp(-dt*10);ST.swY*=Math.exp(-dt*10);
  const bobK=(1-a*.85)*sp,idle=(1-a)*(1-sp);
