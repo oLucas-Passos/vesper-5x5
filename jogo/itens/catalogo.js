@@ -15,8 +15,8 @@ const RAR={
  m:{n:'★ Mítico',cor:'#4dffc3'}
 };
 const RORD=['c','i','r','e','l','f','m'];
-/* % de cair cada raridade (dividido igualmente entre os itens dela). O Mítico é 1 item só: 1% */
-const CHANCE_DA_RARIDADE={c:32.1,i:23,r:16,e:10.2,l:5.6,f:12.1,m:1};
+/* % de cair cada raridade (dividido igualmente entre os itens dela). O Mítico (Karambit | Aurora) é 1 item só */
+const CHANCE_DA_RARIDADE={c:57,i:25,r:11,e:4,l:2,f:.9,m:.1};   // ~1 faca a cada 100 caixas; Aurora = 1 em 1000
 /* armas (mesma ordem do arsenal): 0 Pistola 9mm, 1 Pistola automática, 2 Pistola .50, 3 Sub compacta, 4 Sub tática,
    5 Fuzil de assalto, 6 Fuzil de batalha, 7 Escopeta 12, 8 DMR, 9 Sniper de ferrolho, 10 Metralhadora leve
    padrão (p): k = tipo do desenho (veja jogo/itens/padroes-de-skin.js), c = cores, m = metal (0-1), r = aspereza (0-1)
