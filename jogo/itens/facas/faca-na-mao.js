@@ -7,7 +7,7 @@ const NGUN=WEAP.length;   // armas de fogo: 0 até NGUN-1; a faca é a NGUN
 /* dano e tempo de cada golpe: dur = duração, hit = quando acerta, sw = quando faz o som, cd = intervalo, range = alcance (m) */
 /* golpes (como no CS2): 0 = corte (esquerdo), 1 = estocada (direito), 2 = facada pelas costas (direito, atrás do inimigo).
    dur = duração, hit = quadro do impacto (~25% do golpe), sw = som do corte, cd = intervalo, range = alcance (m; o esquerdo alcança mais) */
-const MEL=[{dur:.42,hit:.1,sw:.06,cd:.4,dmg:34,rep:21,back:90,range:1.9,tr:[.05,.18]},{dur:1.05,hit:.25,sw:.17,cd:1,dmg:62,back:100,range:1.6,tr:[.15,.33]},{dur:1.1,hit:.3,sw:.22,cd:1.05,dmg:62,back:100,range:1.6,tr:[.2,.4]}];
+const MEL=[{dur:.55,hit:.17,sw:.13,cd:.45,dmg:34,rep:21,back:90,range:1.9,tr:[.12,.25]},{dur:1,hit:.34,sw:.29,cd:.95,dmg:62,back:100,range:1.6,tr:[.27,.45]},{dur:1,hit:.35,sw:.29,cd:.95,dmg:62,back:100,range:1.6,tr:[.28,.45]}];
 /* pegada (no espaço da arma; a câmera olha para −z): palma para baixo, costas da mão para cima, antebraço vindo da direita.
    saber: b = direção da lâmina, z = costas da mão, yw = quanto o cabo cruza a palma na diagonal.
    claw (karambit/talon): x = do indicador para o mindinho (eixo do cabo), z = costas da mão. c = centro do cabo. */
@@ -91,21 +91,43 @@ function meleeHit(A){const r=meleeTrace(A.range);
  else if(r.wall){const w=r.wall,p=new THREE.Vector3(MO[0]+w.d[0]*w.t,MO[1]+w.d[1]*w.t,MO[2]+w.d[2]*w.t);spark(p,w.n);decal(p,w.n);
   tone(2600+Math.random()*500,.07,.08,'triangle');nz(4200,.05,.12,'bandpass');KS.stop=.05;KS.kick=.8;ST.shake=Math.max(ST.shake,.35);}}
 /* animação: deslocamento [x,y,z, rx,ry,rz] somado ao rig da arma */
-/* golpes em quadros-chave: [tempo, [x,y,z, rx,ry,rz], curva]. curva 'f' = rápido (o corte), senão suave.
-   golpe: arma à direita e corta varrendo para a esquerda (o próximo volta da esquerda para a direita);
-   estocada: recua, gira a ponta para frente e espeta, segura um instante e volta. */
-const KO=[0,0,0,0,0,0],K00=[0,0,0,0,0,0];
-const KEYS={
- corte:[[0,K00],[.05,[.04,.03,.02,.05,-.25,-.18]],[.1,[-.05,-.015,-.035,-.02,.3,.14],'f'],[.15,[-.18,-.04,-.02,-.12,.82,.5],'f'],[.22,[-.16,-.035,-.015,-.1,.74,.46]],[.42,K00]],
- volta:[[0,K00],[.05,[-.06,.035,.02,.04,.35,.25]],[.1,[0,-.015,-.035,0,-.12,-.06],'f'],[.15,[.11,-.035,-.02,-.06,-.6,-.42],'f'],[.22,[.1,-.03,-.015,-.05,-.55,-.38]],[.42,K00]],
- estocada:[[0,K00],[.15,[.035,-.03,.08,.05,-.5,.1]],[.25,[-.025,.005,-.13,.05,-.95,.25],'f'],[.33,[-.02,.004,-.12,.05,-.92,.3]],[.45,[-.018,0,-.105,.05,-.9,.25]],[1.05,K00]],
- costas:[[0,K00],[.2,[.01,.1,.05,.55,-.15,-.1]],[.3,[-.02,-.05,-.1,-1,-.25,.1],'f'],[.4,[-.02,-.06,-.1,-.98,-.25,.1]],[.55,[-.015,-.04,-.08,-.8,-.2,.08]],[1.1,K00]]};
+/* golpes em 4 fases (como animação de verdade): antecipação (o braço abre e o punho gira para trás), golpe ativo
+   (explosivo, em arco), passar do ponto (freia de repente do outro lado) e recuperação (mais lenta, voltando por baixo).
+   Cada quadro-chave: [tempo, [x,y,z, rx,ry,rz, guinada da câmera, rolagem da câmera], curva até ele]
+   curvas: s = suave, i = acelerando (saída explosiva), o = freando, l = linear. A mão passa por uma curva lisa entre as poses
+   (não em linha reta) e o punho gira com 2 quadros de atraso (continua dobrando depois que o braço para). */
+const KO=[0,0,0,0,0,0],K00=[0,0,0,0,0,0,0,0],KPZ=[0,0,0,0,0,0,0,0],KR=[0,0,0,0,0,0,0,0];
+const EZ={s:u=>u*u*(3-2*u),i:u=>u*u*u,o:u=>1-Math.pow(1-u,3),l:u=>u};
+const mirC=K=>K.map(k=>[k[0],k[1].map((v,i)=>i===0||i===4||i===5||i===6||i===7?-v:v),k[2]]);
+const CORTE=[[0,K00],
+ [.12,[.075,.03,.04,.25,-.1,-.45,-.025,.02],'s'],        // antecipação: puxa para a direita e para fora, punho para trás, tronco gira junto
+ [.17,[-.04,-.02,-.045,-.02,.2,.15,.012,-.01],'i'],      // cruza o centro da mira (impacto)
+ [.22,[-.2,-.05,-.02,-.1,.45,.35,.03,-.028],'o'],        // passa do ponto: termina bem à esquerda
+ [.28,[-.19,-.056,-.014,-.09,.42,.33,.026,-.024],'o'],     // freia; o punho ainda dobra
+ [.38,[-.07,-.07,0,-.03,.15,.08,.01,-.008],'s'],          // volta por baixo
+ [.55,K00,'s']];
+const KEYS={corte:CORTE,volta:mirC(CORTE),
+ estocada:[[0,K00],
+  [.267,[.04,.045,.09,.25,-.35,.05,-.02,.015],'s'],       // recua para trás e para cima, perto da câmera
+  [.36,[-.02,.012,-.12,.02,-.95,.25,.015,-.01],'i'],      // empurra em leve curva para cima
+  [.4,[-.035,.022,-.15,0,-1,.3,.022,-.014],'o'],
+  [.6,[-.03,0,-.13,.02,-.95,.32,.018,-.01],'o'],
+  [.78,[0,-.05,-.04,.05,-.4,.12,.006,0],'s'],
+  [1,K00,'s']],
+ costas:[[0,K00],
+  [.267,[.03,.12,.07,.6,-.15,-.12,-.012,.02],'s'],        // ergue a faca no canto de cima
+  [.36,[-.02,-.02,-.08,-.55,-.22,.05,.01,-.012],'i'],     // desce de cima para baixo
+  [.4,[-.025,-.08,-.1,-1.05,-.25,.1,.015,-.016],'o'],
+  [.6,[-.02,-.075,-.09,-1,-.24,.1,.012,-.012],'o'],
+  [.8,[.03,-.06,-.03,-.4,-.1,.05,.004,0],'s'],
+  [1,K00,'s']]};
+function crPose(K,t,out){const n=K.length;let i=1;while(i<n-1&&t>K[i][0])i++;const a=K[i-1],b=K[i],e=EZ[b[2]||'s'](clamp((t-a[0])/(b[0]-a[0]),0,1)),p0=(K[i-2]||a)[1],p1=a[1],p2=b[1],p3=(K[i+1]||b)[1],e2=e*e,e3=e2*e;
+ for(let k=0;k<8;k++){const v0=p0[k]||0,v1=p1[k]||0,v2=p2[k]||0,v3=p3[k]||0;out[k]=.5*(2*v1+(-v0+v2)*e+(2*v0-5*v1+4*v2-v3)*e2+(-v0+3*v1-3*v2+v3)*e3);}}
 const PRONTO=[0,.03,.015,.2,-.05,-.08];   // faca levantada quando dá para dar a facada pelas costas
 const KQA=new THREE.Quaternion(),KQB=new THREE.Quaternion();
-function keyPose(K,t){for(let i=1;i<K.length;i++)if(t<=K[i][0]||i===K.length-1){const a=K[i-1],b=K[i],u=clamp((t-a[0])/(b[0]-a[0]),0,1),e=b[2]==='f'?1-(1-u)*(1-u):u*u*(3-2*u);
-  for(let k=0;k<6;k++)KO[k]=a[1][k]+(b[1][k]-a[1][k])*e;return;}}
 function meleeAnim(){KO.fill(0);const t=KS.a;
- if(t>=0)keyPose(KS.k===2?KEYS.costas:KS.k?KEYS.estocada:KS.alt>0?KEYS.corte:KEYS.volta,t);
+ if(t>=0){const K=KS.k===2?KEYS.costas:KS.k?KEYS.estocada:KS.alt>0?KEYS.corte:KEYS.volta;crPose(K,t,KPZ);crPose(K,Math.max(0,t-(KS.k?.07:.03)),KR);
+  KO[0]=KPZ[0];KO[1]=KPZ[1];KO[2]=KPZ[2];KO[3]=KR[3];KO[4]=KR[4];KO[5]=KR[5];cam.rotation.y+=KPZ[6];cam.rotation.z+=KPZ[7];}
  else if(ST.inspect<0){KO[1]+=Math.sin(now*1.6)*.0025;KO[3]+=Math.sin(now*1.25)*.018;KO[5]+=Math.sin(now*.85)*.025;}   // mão parada respira
  for(let i=0;i<6;i++)KO[i]+=PRONTO[i]*KS.rd;KO[2]+=.018*KS.kick;KO[3]+=.05*KS.kick;   // pose de pronto + tranco do impacto
  /* sacar (1 s) e inspecionar (F): cada tipo tem o seu floreio. borb = giro da borboleta (lâmina no pino A, cabo B no pino B) */
