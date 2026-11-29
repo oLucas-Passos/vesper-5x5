@@ -48,13 +48,19 @@ function meleeHit(A){MO[0]=cam.position.x;MO[1]=cam.position.y;MO[2]=cam.positio
   applyHit(e,back?A.back:A.dmg,false,cwi,myId());hitMark(back,false);nz(260,.12,.32,'lowpass');tone(85,.1,.22,'sine');if(back)nz(900,.06,.2,'bandpass');ST.shake=Math.max(ST.shake,.5);}
  else if(wall){const p=new THREE.Vector3(MO[0]+wall.d[0]*wall.t,MO[1]+wall.d[1]*wall.t,MO[2]+wall.d[2]*wall.t);spark(p,wall.n);tone(2600+Math.random()*500,.07,.08,'triangle');nz(4200,.05,.12,'bandpass');ST.shake=Math.max(ST.shake,.35);}}
 /* animação: deslocamento [x,y,z, rx,ry,rz] somado ao rig da arma */
-const KO=[0,0,0,0,0,0],K00=[0,0,0,0,0,0],SLW=[.05,.045,.02,.12,-.3,-.4],SLE=[-.15,-.07,-.07,-.22,.62,.55],STW=[.025,-.015,.085,-.12,.02,.05],STE=[-.03,.02,-.19,.1,.06,0];
-const mirK=p=>[-p[0],p[1],p[2],p[3],-p[4],-p[5]],SLW2=mirK(SLW),SLE2=mirK(SLE);
+/* golpes em quadros-chave: [tempo, [x,y,z, rx,ry,rz], curva]. curva 'f' = rápido (o corte), senão suave.
+   golpe: arma à direita e corta varrendo para a esquerda (o próximo volta da esquerda para a direita);
+   estocada: recua, gira a ponta para frente e espeta, segura um instante e volta. */
+const KO=[0,0,0,0,0,0],K00=[0,0,0,0,0,0];
+const KEYS={
+ corte:[[0,K00],[.09,[.05,.035,.03,.05,-.35,-.25]],[.2,[-.17,-.05,-.04,-.1,.75,.45],'f'],[.5,K00]],
+ volta:[[0,K00],[.09,[-.08,.04,.02,.05,.45,.3]],[.2,[.1,-.04,-.03,-.05,-.55,-.4],'f'],[.5,K00]],
+ estocada:[[0,K00],[.25,[.035,-.025,.07,.04,-.55,.12]],[.35,[-.025,.005,-.12,.05,-.95,.25],'f'],[.48,[-.023,.004,-.112,.05,-.93,.24]],[.95,K00]]};   // na estocada a ponta aponta para a mira
 const KQA=new THREE.Quaternion(),KQB=new THREE.Quaternion();
-const lk=(a,b,t)=>{for(let i=0;i<6;i++)KO[i]=a[i]+(b[i]-a[i])*t;};
+function keyPose(K,t){for(let i=1;i<K.length;i++)if(t<=K[i][0]||i===K.length-1){const a=K[i-1],b=K[i],u=clamp((t-a[0])/(b[0]-a[0]),0,1),e=b[2]==='f'?1-(1-u)*(1-u):u*u*(3-2*u);
+  for(let k=0;k<6;k++)KO[k]=a[1][k]+(b[1][k]-a[1][k])*e;return;}}
 function meleeAnim(){KO.fill(0);const t=KS.a;
- if(t>=0){if(KS.k===0){const W=KS.alt>0?SLW:SLW2,E=KS.alt>0?SLE:SLE2;if(t<.06)lk(K00,W,ease(t/.06));else if(t<.17)lk(W,E,ease((t-.06)/.11));else lk(E,K00,ease(clamp((t-.17)/.3,0,1)));}
-  else{if(t<.24)lk(K00,STW,ease(t/.24));else if(t<.36)lk(STW,STE,ease((t-.24)/.12));else lk(STE,K00,ease(clamp((t-.36)/.56,0,1)));}}
+ if(t>=0)keyPose(KS.k?KEYS.estocada:KS.alt>0?KEYS.corte:KEYS.volta,t);
  /* sacar (1 s) e inspecionar (F): cada tipo tem o seu floreio. borb = giro da borboleta (lâmina no pino A, cabo B no pino B) */
  let a1=0,a2=0,borb=null;const tp=FACA.it.kt,claw=FACA.mode==='claw',bf=tp==='borboleta';
  if(KS.dt<1.1&&KS.a<0){const e=ease(clamp(KS.dt/(bf?1:.75),0,1)),up=Math.sin(Math.PI*clamp(KS.dt/.9,0,1));KO[1]+=.03*up;KO[4]+=.25*up;
