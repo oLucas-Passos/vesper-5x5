@@ -16,7 +16,7 @@ const RAR={
 };
 const RORD=['c','i','r','e','l','f','m'];
 /* % de cair cada raridade (dividido igualmente entre os itens dela). O Mítico é 1 item só: 1% */
-const CHANCE_DA_RARIDADE={c:33.4,i:23,r:16,e:10.2,l:5.6,f:10.8,m:1};
+const CHANCE_DA_RARIDADE={c:32.1,i:23,r:16,e:10.2,l:5.6,f:12.1,m:1};
 /* armas (mesma ordem do arsenal): 0 Pistola 9mm, 1 Pistola automática, 2 Pistola .50, 3 Sub compacta, 4 Sub tática,
    5 Fuzil de assalto, 6 Fuzil de batalha, 7 Escopeta 12, 8 DMR, 9 Sniper de ferrolho, 10 Metralhadora leve
    padrão (p): k = tipo do desenho (veja jogo/itens/padroes-de-skin.js), c = cores, m = metal (0-1), r = aspereza (0-1)
@@ -68,12 +68,14 @@ const SKINS=[
  ['s-50-ouro',2,'Ouro Gravado','l',{k:'ouro',c:['#d8a943','#5a3b0f']}],
  ['s-st-pulso',4,'Pulso Neon','l',{k:'circ',c:['#0b0e14','#1e2533','#29f3ff','#ff36c8'],an:1}]
 ];
-/* facas: modelo (veja jogo/itens/facas/modelos-das-facas.js), lâmina (padrão), cabo e detalhes (anel, guarda, pinos) */
+/* facas (11): modelo (veja jogo/itens/facas/modelos-das-facas.js), lâmina (padrão), cabo, detalhes (anel, guarda, pinos) e, na borboleta, a cor do filete do cabo */
 const FACAS=[
  ['k-aurora','karambit','Aurora','m',{k:'aur',c:['#06201c','#36ffb0','#2ad4ff','#b26bff'],m:.8,r:.25,su:.2,sv:.03,ei:1.4},'g10','cromo','aurora'],
- ['k-damasco','karambit','Aço Damasco','f',{k:'dam',c:['#2b2d31','#d7dade'],m:.95,r:.3,sv:.012},'madeira','aco'],
+ ['k-damasco','karambit','Aço Damasco','f',{k:'dam',c:['#34373c','#a4a9b1'],m:.95,r:.3,sv:.018},'madeira','aco'],
  ['k-tigre','m9','Dente de Tigre','f',{k:'lis',c:['#f2b33a','#7a3f08'],f:7,w:.42,m:.95,r:.2},'poly','preto'],
- ['k-safira','borboleta','Safira','f',{k:'dop',c:['#020a2b','#0a3cff','#47c6ff','#0a1a6b'],m:.95,r:.12},'cromo','cromo'],
+ ['k-safira','borboleta','Safira','f',{k:'dop',c:['#020a2b','#0a3cff','#47c6ff','#0a1a6b'],m:.95,r:.12},'cromo','cromo','#1b4dff'],
+ ['k-carmesim','borboleta','Carmesim','f',{k:'fade',c:['#ff4d5e','#c8102e','#5c0010'],m:.9,r:.2},'poly','preto','#c81d25'],
+ ['k-borb-fade','borboleta','Fade','f',{k:'fade',c:['#ffd15c','#ff4fa3','#6f3cff'],m:.9,r:.18},'cromo','cromo','#ff4fa3'],
  ['k-rubi','flip','Rubi','f',{k:'dop',c:['#2a0006','#d10b2e','#ff4d6d','#5c0010'],m:.95,r:.12},'g10','preto'],
  ['k-marmore','gut','Mármore Fade','f',{k:'mar',c:['#ffd65a','#e8472a','#2a5bd7'],cf:1,m:.9,r:.18},'borracha','aco'],
  ['k-brasa','bowie','Brasa','f',{k:'lava',c:['#1a1210','#ff3b00','#ffb03a']},'couro','latao'],

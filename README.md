@@ -2,7 +2,7 @@
 
 FPS de navegador feito com three.js: bairro europeu, 11 armas + faca, bots, salas numeradas (1 a 9) e modos equipes, mata-mata e rouba-bandeira. Multiplayer sem login (conexão direta entre navegadores).
 
-Cada partida vencida dá uma **CAIXA VESPER**: a roleta sorteia 1 entre 10 facas e 40 skins de armas (a Karambit | Aurora tem 1% de chance).
+Cada partida vencida dá uma **CAIXA VESPER**: a roleta sorteia 1 entre 11 facas e 40 skins de armas (a Karambit | Aurora tem 1% de chance).
 
 ## Rodar no seu PC
 

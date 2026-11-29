@@ -11,7 +11,7 @@ const MEL=[{dur:.5,hit:.12,sw:.05,cd:.42,dmg:34,back:90,range:1.85},{dur:1.0,hit
    claw (karambit/talon): x = do indicador para o mindinho (eixo do cabo), z = costas da mão. c = centro do cabo. */
 const KGRIP={saber:{c:V(0,-.03,.03),b:V(-.72,.45,-.55),z:V(.1,.9,.42),yw:.95},claw:{c:V(0,.02,.0),x:V(0,-.85,-.5),z:V(.6,.1,-.79),yw:0}};
 const FACA={it:FACA_PADRAO,piv:null,mdl:null,mode:'saber',KX:V(1,0,0),KY:V(0,1,0)};
-const KS={a:-1,k:0,alt:1,cd:0,hit:false,seen:-9,draw:false};
+const KS={a:-1,k:0,alt:1,cd:0,hit:false,pd:2,draw:false,dt:9};
 const swish=v=>{nz(3200,.11,.2*v,'bandpass');nz(1300,.16,.12*v,'bandpass');};
 function knifePose(gp){const G=KGRIP[gp.mode]||KGRIP.saber,c=G.c.clone(),R=gp.r+.0095,x=(G.x?G.x.clone():G.b.clone().negate()).normalize(),z=G.z.clone();
  const hp=wrapPose(c,x,z,R,.066,G.yw),KX=z.clone().addScaledVector(x,-z.dot(x)).normalize(),KY=x.clone().negate(),KZ=new THREE.Vector3().crossVectors(KX,KY);
@@ -26,19 +26,19 @@ KNW.res0=0;
 function setKnife(id){const i0=ITEM.get(id),it=i0&&i0.tipo==='faca'?i0:FACA_PADRAO;FACA.it=it;if(FACA.mdl)FACA.piv.remove(FACA.mdl);
  const K=buildKnifeModel(it),P=knifePose(K.grip),cK=V(0,K.grip.c[0],K.grip.c[1]),org=P.c.clone().sub(cK.applyQuaternion(P.Q));
  const pv=K.grip.mode==='claw'?org.clone().add(V(0,K.grip.ring[0],K.grip.ring[1]).applyQuaternion(P.Q)):P.c.clone();
- FACA.mode=K.grip.mode;FACA.KX=P.KX;FACA.KY=P.KY;FACA.piv.position.copy(pv);FACA.piv.quaternion.identity();K.g.quaternion.copy(P.Q);K.g.position.copy(org).sub(pv);FACA.piv.add(K.g);FACA.mdl=K.g;
+ FACA.mode=K.grip.mode;FACA.grp=K.grp;FACA.KX=P.KX;FACA.KY=P.KY;FACA.piv.position.copy(pv);FACA.piv.quaternion.identity();K.g.quaternion.copy(P.Q);K.g.position.copy(org).sub(pv);FACA.piv.add(K.g);FACA.mdl=K.g;
  if(gfxApplied)K.g.traverse(o=>{if(o.isMesh)setMeshMat(o,o.userData.m0);});
  KNW.rp=P.rp;KNW.rq=P.rq;KNW.rcyl=P.rcyl;KNW.rc=mcurl(.02,false,.5,.06);KNW.rt=[.25,.55,0,.25,.2];KNW.gDone=false;
  KNW.label=(NOME_FACA[it.kt]+(it.id==='k-padrao'?'':' · '+it.s)).toUpperCase();if(CW===KNW){poseW();WN.textContent=KNW.label;}}
 setKnife('k-padrao');
 WL.innerHTML=WEAP.map((w,i)=>'<div><b>'+(w.melee?'V':i<9?i+1:i===9?'0':'−')+'</b>'+w.name+'</div>').join('');
 /* golpe: chamado todo quadro pelo movimento do jogador quando a faca está na mão */
-function meleeTick(dt,can){KS.cd-=dt;if(now-KS.seen>.15){KS.draw=true;KS.a=-1;}KS.seen=now;
+function meleeTick(dt,can){KS.cd-=dt;KS.dt+=dt;if(ST.draw<KS.pd){KS.draw=true;KS.a=-1;KS.dt=0;}KS.pd=ST.draw;
  if(KS.draw&&ST.draw>.12){KS.draw=false;nz(5200,.22,.07,'highpass');tone(2300,.18,.025,'triangle');}
  if(KS.a>=0){const A=MEL[KS.k],a0=KS.a;KS.a+=dt;
   if(a0<A.sw&&KS.a>=A.sw){swish(KS.k?1.15:1);const p=cam.position;pushT([myId(),r2(p.x),r2(p.y),r2(p.z),r2(p.x),r2(p.y),r2(p.z),cwi]);}
   if(!KS.hit&&a0<A.hit&&KS.a>=A.hit){KS.hit=true;meleeHit(A);}if(KS.a>=A.dur)KS.a=-1;}
- if(can&&KS.cd<=0&&ST.draw>=1&&ST.next<0&&(mouseL||mouseR)){if(ST.inspect>=0)ST.inspect=-1;KS.k=mouseR?1:0;KS.a=0;KS.hit=false;KS.cd=MEL[KS.k].cd;if(!KS.k)KS.alt=-KS.alt;}}
+ if(can&&KS.cd<=0&&ST.draw>=1&&ST.next<0&&(mouseL||mouseR)){if(ST.inspect>=0)ST.inspect=-1;KS.dt=9;KS.k=mouseR?1:0;KS.a=0;KS.hit=false;KS.cd=MEL[KS.k].cd;if(!KS.k)KS.alt=-KS.alt;}}
 /* acerto: alguns raios num cone curto à frente; pelas costas = a vítima olhando para o mesmo lado do golpe */
 const MD=new THREE.Vector3(),MO=[0,0,0],MRAYS=[[0,0],[.13,0],[-.13,0],[0,.1],[0,-.1],[.08,.07],[-.08,.07],[.08,-.07],[-.08,-.07]];
 function meleeHit(A){MO[0]=cam.position.x;MO[1]=cam.position.y;MO[2]=cam.position.z;let best=null,wall=null;
@@ -50,11 +50,19 @@ function meleeHit(A){MO[0]=cam.position.x;MO[1]=cam.position.y;MO[2]=cam.positio
 /* animação: deslocamento [x,y,z, rx,ry,rz] somado ao rig da arma */
 const KO=[0,0,0,0,0,0],K00=[0,0,0,0,0,0],SLW=[.05,.045,.02,.12,-.3,-.4],SLE=[-.15,-.07,-.07,-.22,.62,.55],STW=[.025,-.015,.085,-.12,.02,.05],STE=[-.03,.02,-.19,.1,.06,0];
 const mirK=p=>[-p[0],p[1],p[2],p[3],-p[4],-p[5]],SLW2=mirK(SLW),SLE2=mirK(SLE);
+const KQA=new THREE.Quaternion(),KQB=new THREE.Quaternion();
 const lk=(a,b,t)=>{for(let i=0;i<6;i++)KO[i]=a[i]+(b[i]-a[i])*t;};
 function meleeAnim(){KO.fill(0);const t=KS.a;
  if(t>=0){if(KS.k===0){const W=KS.alt>0?SLW:SLW2,E=KS.alt>0?SLE:SLE2;if(t<.06)lk(K00,W,ease(t/.06));else if(t<.17)lk(W,E,ease((t-.06)/.11));else lk(E,K00,ease(clamp((t-.17)/.3,0,1)));}
   else{if(t<.24)lk(K00,STW,ease(t/.24));else if(t<.36)lk(STW,STE,ease((t-.24)/.12));else lk(STE,K00,ease(clamp((t-.36)/.56,0,1)));}}
- let ang=0,ax=FACA.KY;
+ /* sacar (1 s) e inspecionar (F): cada tipo tem o seu floreio. borb = giro da borboleta (lâmina no pino A, cabo B no pino B) */
+ let a1=0,a2=0,borb=null;const tp=FACA.it.kt,claw=FACA.mode==='claw',bf=tp==='borboleta';
+ if(KS.dt<1.1&&KS.a<0){const e=ease(clamp(KS.dt/(bf?1:.75),0,1)),up=Math.sin(Math.PI*clamp(KS.dt/.9,0,1));KO[1]+=.03*up;KO[4]+=.25*up;
+  if(bf)borb=3*Math.PI*(1-e);else if(claw)a1=-2*Math.PI*(1-e);else a2=2*Math.PI*(1-e);}
  if(ST.inspect>=0){const s=ST.inspect,p1=seg(s,0,.55)*(1-seg(s,2.75,3.3));KO[0]-=.05*p1;KO[1]+=.045*p1;KO[3]+=.12*p1;KO[4]+=.8*p1;KO[5]+=.38*p1;
-  if(FACA.mode==='claw'||FACA.it.kt==='borboleta'){ax=FACA.KX;ang=-4*Math.PI*ease(seg(s,.85,2.05));}else ang=Math.PI*(ease(seg(s,1,1.35))+ease(seg(s,2.05,2.4)));}
- FACA.piv.quaternion.setFromAxisAngle(ax,ang);return KO;}
+  if(bf){borb=4*Math.PI*seg(s,.7,2.3);a1=-2*Math.PI*seg(s,2.35,2.75);}
+  else if(claw)a1=-4*Math.PI*seg(s,.85,2.05);
+  else{a2=Math.PI*(seg(s,.9,1.25)+seg(s,2.2,2.55));const tz=seg(s,1.45,2.05);a1=-2*Math.PI*tz;KO[1]+=.07*Math.sin(Math.PI*tz);}}
+ KQA.setFromAxisAngle(FACA.KX,a1);KQB.setFromAxisAngle(FACA.KY,a2);FACA.piv.quaternion.copy(KQA).multiply(KQB);
+ if(FACA.grp&&FACA.grp.bl){const t=borb||0;FACA.grp.bl.rotation.x=t;FACA.grp.hB.rotation.x=-t+.9*Math.sin(t);}
+ return KO;}

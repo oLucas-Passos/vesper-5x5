@@ -35,7 +35,14 @@ const grooves=(s,k,d)=>s>.06&&s<.82?-d*Math.pow(Math.sin(Math.PI*(s-.06)/.76*k),
 const rb=(w,h,d,b)=>boxProjUV(rbox(w,h,d,b));
 const cylXg=(r,l,s)=>new THREE.CylinderGeometry(r,r,l,s||14).rotateZ(Math.PI/2);
 const ringG=(R,r)=>new THREE.TorusGeometry(R,r,12,36).rotateY(Math.PI/2);
-const KPART=(geo,role,x,y,z,rx,ry,rz)=>({geo,role,p:[x||0,y||0,z||0],r:[rx||0,ry||0,rz||0]});
+const KPART=(geo,role,x,y,z,rx,ry,rz,grp)=>({geo,role,p:[x||0,y||0,z||0],r:[rx||0,ry||0,rz||0],grp});
+/* contorno liso passando pelos pontos (fechado) */
+const smoothPts=(pts,n)=>new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],0)),true,'centripetal').getPoints(n).slice(0,-1).map(v=>[v.x,v.y]);
+/* retângulo de pontas redondas no plano y-z: de y0 a y1, meia largura w, raio r */
+const rrPts=(y0,y1,w,r)=>{const P=[],arc=(cy,cz,a0)=>{for(let i=0;i<=8;i++){const a=a0+i/8*Math.PI/2;P.push([cz+Math.cos(a)*r,cy+Math.sin(a)*r]);}};
+ arc(y0-r,w-r,0);arc(y0-r,-w+r,Math.PI/2);arc(y1+r,-w+r,Math.PI);arc(y1+r,w-r,1.5*Math.PI);return P;};
+/* anel chato (placa com furo), na espessura x */
+const ringPlate=(R,ri,th)=>{const c=(r,n)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return[Math.cos(a)*r,Math.sin(a)*r];});return sideExt(c(R,40),th,th*.3,[c(ri,32).reverse()]);};
 /* cada tipo devolve {parts, grip}; grip.mode: 'saber' (lâmina para frente) ou 'claw' (karambit: anel no indicador) */
 const KMODEL={
  combate(){const L=.165,b=straightB(L,s=>.011-.008*Math.pow(Math.max(0,s-.62)/.38,2),s=>-.018+.021*Math.pow(Math.max(0,s-.5)/.5,2.2),.0046);
@@ -48,11 +55,14 @@ const KMODEL={
   for(let k=0;k<11;k++)P.push(KPART(new THREE.BoxGeometry(.0032,.0042,.0042),'blade',0,.024+k*.0072,.0137,Math.PI/4));
   for(let k=0;k<6;k++)P.push(KPART(rb(.0255,.0028,.0315,.0012),'dark',0,-.022-k*.018,0));
   return{parts:P,grip:{mode:'saber',c:[-.066,0],r:.0148}};},
- borboleta(){const L=.122,b=straightB(L,s=>s<.7?.0085:.0085-.0085*((s-.7)/.3),s=>-.0115+.0115*Math.pow(Math.max(0,s-.45)/.55,2),.0042);
-  const slot=(y)=>[[-.004,y+.01],[.004,y+.01],[.004,y-.01],[-.004,y-.01]],hs=[slot(-.035),slot(-.065),slot(-.095)];
-  const half=handleGeo(-.004,-.128,s=>.0115,s=>-.0115,.0085,.002,hs);
-  return{parts:[KPART(b,'blade'),KPART(half,'handle',-.0048,0,0),KPART(half,'handle',.0048,0,0),KPART(cylXg(.0032,.0195),'acc',0,-.006,.006),KPART(cylXg(.0032,.0195),'acc',0,-.006,-.006),
-   KPART(rb(.008,.012,.007,.002),'dark',0,-.133,-.006),KPART(cylXg(.0024,.0195),'acc',0,-.124,.006)],grip:{mode:'saber',c:[-.066,0],r:.0125}};},
+ /* borboleta (balisong): cabo A fica na mão; a lâmina gira no pino A e o cabo B gira no pino B (grupos 'bl' e 'hB') */
+ borboleta(){const L=.13,b=straightB(L,s=>s<.5?.0112:.0112-.0102*(1-Math.pow(1-(s-.5)/.5,1.8)),s=>-.0138+(s<.12?.0028*Math.sin(Math.PI*s/.12):0)+.0148*Math.pow(Math.max(0,s-.5)/.5,2),.0047,.5);
+  const bar=rrPts(-.003,-.138,.0118,.0062),slot=rrPts(-.03,-.12,.0043,.0042),cab=sideExt(bar,.0068,.0016,[slot]),ins=boxProjUV(new THREE.BoxGeometry(.0034,.088,.0082));
+  return{parts:[KPART(b,'blade',0,0,0,0,0,0,'bl'),KPART(rb(.0046,.016,.026,.0015),'blade',0,-.006,0,0,0,0,'bl'),
+   KPART(cab,'handle',-.0047),KPART(ins,'ins',-.0047,-.075,0),KPART(cylXg(.0031,.0172),'acc',-.0016,-.006,.006),
+   KPART(cab,'handle',.0047,0,0,0,0,0,'hB'),KPART(ins,'ins',.0047,-.075,0,0,0,0,'hB'),KPART(cylXg(.0031,.0172),'acc',.0016,-.006,-.006,0,0,0,'hB'),
+   KPART(rb(.0095,.016,.006,.002),'acc',.0047,-.142,-.003,0,0,0,'hB'),KPART(cylXg(.0026,.0118),'acc',.0047,-.131,-.003,0,0,0,'hB')],
+   groups:{bl:{pv:[-.006,.006]},hB:{par:'bl',pv:[-.006,-.006]}},grip:{mode:'saber',c:[-.068,0],r:.0125}};},
  flip(){const L=.135,b=straightB(L,s=>.0105-.0085*Math.pow(Math.max(0,s-.55)/.45,1.6),s=>-.0165+.0185*Math.pow(Math.max(0,s-.48)/.52,2.1),.0042);
   return{parts:[KPART(b,'blade'),KPART(sideExt([[-.014,-.001],[-.029,-.011],[-.025,-.018],[-.012,-.01]],.004,.001),'blade'),
    KPART(handleGeo(-.003,-.118,s=>.0128-.0012*s,s=>-.0128+.001*Math.sin(Math.PI*s),.0155,.003),'handle'),
@@ -74,17 +84,23 @@ const KMODEL={
   return{parts:[KPART(b,'blade'),KPART(rb(.016,.01,.034,.003),'acc',0,-.004,-.002),
    KPART(handleGeo(-.009,-.12,s=>.012+.004*Math.pow(s,3),s=>-.013-.006*Math.pow(s,3),.024,.007),'handle'),
    KPART(rb(.0255,.0028,.031,.0012),'acc',0,-.045,-.0005),KPART(rb(.0255,.0028,.031,.0012),'acc',0,-.072,-.0005),KPART(rb(.03,.006,.044,.002),'acc',0,-.122,-.0015)],grip:{mode:'saber',c:[-.064,-.001],r:.0145}};},
- karambit(){const zc=s=>-.004*Math.sin(Math.PI*s)-.006*s;
-  const b=curvedB([[.009,-.104],[.002,-.124],[-.018,-.137],[-.045,-.138],[-.068,-.124],[-.083,-.1],[-.088,-.072]],[[-.011,-.086],[-.016,-.104],[-.028,-.114],[-.047,-.116],[-.064,-.106],[-.077,-.088],[-.088,-.072]],.0055);
-  return{parts:[KPART(b,'blade'),KPART(ringG(.0165,.0045),'acc',0,.022,-.002),
-   KPART(handleGeo(.004,-.1,s=>zc(s)+.0125+.0015*Math.sin(Math.PI*s),s=>zc(s)-.013-grooves(s,3,.0017),.02,.0045),'handle'),
-   KPART(cylXg(.0027,.0205),'acc',0,-.028,zc(.3)),KPART(cylXg(.0027,.0205),'acc',0,-.072,zc(.74)),
-   KPART(rb(.0009,.064,.0032,.0004),'inlay',-.0102,-.048,zc(.5)-.001),KPART(rb(.0009,.064,.0032,.0004),'inlay',.0102,-.048,zc(.5)-.001)],
-   grip:{mode:'claw',c:[-.048,-.004],r:.0133,ring:[.022,-.002]}};},
- talon(){const b=curvedB([[.01,-.108],[.002,-.132],[-.022,-.148],[-.055,-.15],[-.085,-.136],[-.104,-.108],[-.112,-.068]],[[-.012,-.088],[-.018,-.108],[-.034,-.122],[-.058,-.125],[-.08,-.114],[-.097,-.094],[-.112,-.068]],.0058);
-  return{parts:[KPART(b,'blade'),KPART(ringG(.018,.0046),'acc',0,.024,-.002),
-   KPART(handleGeo(.004,-.104,s=>.0118+.001*Math.sin(Math.PI*s),s=>-.0122-.004*s-grooves(s,3,.0014),.019,.0045),'handle'),
-   KPART(cylXg(.0026,.0195),'acc',0,-.03,0),KPART(cylXg(.0026,.0195),'acc',0,-.078,-.002)],grip:{mode:'claw',c:[-.05,-.003],r:.013,ring:[.024,-.002]}};}
+ /* karambit: anel no topo (indicador), cabo com 3 cavas para os dedos e o "bico" com o pino vermelho, lâmina larga em gancho */
+ karambit(){const b=curvedB([[.010,-.095],[.016,-.12],[.012,-.148],[-.004,-.172],[-.030,-.188],[-.060,-.192],[-.088,-.183],[-.110,-.166],[-.126,-.146]],
+   [[-.012,-.095],[-.012,-.115],[-.018,-.130],[-.032,-.142],[-.052,-.150],[-.075,-.152],[-.097,-.150],[-.114,-.148],[-.126,-.146]],.0058,.42);
+  const cab=sideExt(smoothPts([[.006,.004],[.0115,-.004],[.0125,-.02],[.0128,-.045],[.0132,-.07],[.0138,-.088],[.018,-.097],[.019,-.106],[.013,-.113],[0,-.114],[-.011,-.111],
+   [-.0155,-.1],[-.0158,-.091],[-.0105,-.083],[-.0162,-.072],[-.0102,-.061],[-.0165,-.049],[-.0105,-.037],[-.016,-.025],[-.0135,-.012],[-.009,-.002],[-.004,.004]],90),.0175,.0042);
+  const P=[KPART(b,'blade'),KPART(ringPlate(.0205,.0125,.0046),'blade',0,.02,0),KPART(rb(.0046,.022,.016,.0015),'blade',0,-.002,0),KPART(cab,'handle'),
+   KPART(cylXg(.0027,.0185),'acc',0,-.03,.002),KPART(cylXg(.0027,.0185),'acc',0,-.068,.002),KPART(cylXg(.0022,.0188),'red',0,-.101,.0145),
+   KPART(rb(.0009,.07,.0032,.0004),'inlay',-.0092,-.05,-.001),KPART(rb(.0009,.07,.0032,.0004),'inlay',.0092,-.05,-.001)];
+  for(let k=0;k<5;k++)P.push(KPART(rb(.0155,.0018,.004,.0006),'handle',0,-.003-k*.0042,.0125));
+  return{parts:P,grip:{mode:'claw',c:[-.045,0],r:.0135,ring:[.02,0]}};},
+ talon(){const b=curvedB([[.011,-.10],[.017,-.13],[.014,-.162],[0,-.19],[-.026,-.208],[-.058,-.215],[-.090,-.208],[-.116,-.192],[-.134,-.172]],
+   [[-.012,-.10],[-.013,-.12],[-.019,-.138],[-.032,-.153],[-.053,-.163],[-.080,-.168],[-.104,-.170],[-.122,-.171],[-.134,-.172]],.006,.42);
+  const cab=sideExt(smoothPts([[.007,.005],[.012,-.006],[.0125,-.04],[.013,-.075],[.0145,-.094],[.0175,-.104],[.012,-.113],[0,-.115],[-.012,-.112],
+   [-.016,-.1],[-.0158,-.088],[-.0108,-.077],[-.0165,-.062],[-.0108,-.047],[-.0165,-.032],[-.0135,-.016],[-.009,-.002],[-.004,.005]],80),.017,.004);
+  return{parts:[KPART(b,'blade'),KPART(ringPlate(.022,.0135,.0048),'blade',0,.022,0),KPART(rb(.0048,.022,.016,.0015),'blade',0,-.001,0),KPART(cab,'handle'),
+   KPART(cylXg(.0026,.018),'acc',0,-.028,.001),KPART(cylXg(.0026,.018),'acc',0,-.07,.001),KPART(rb(.0185,.006,.03,.002),'acc',0,-.099,.001)],
+   grip:{mode:'claw',c:[-.047,0],r:.0135,ring:[.022,0]}};}
 };
 const KGEO=new Map();
 const kgeo=t=>{if(!KGEO.has(t))KGEO.set(t,(KMODEL[t]||KMODEL.combate)());return KGEO.get(t);};
@@ -105,9 +121,15 @@ const ACC={aco:()=>patMat({k:'sol',c:'#c9ccd1',m:.95,r:.3,tx:'brush'}),latao:()=
 const BLADEM=new Map();
 function bladeMat(it,len){let m=BLADEM.get(it.id);if(!m){m=patMat(it.p,isFadeP(it.p)?{o0:0,o1:len}:null);BLADEM.set(it.id,m);}return m;}
 const INLAYM=()=>kmat('inlay',()=>{const m=new THREE.MeshStandardMaterial({color:C('#0b2a22'),emissive:C('#36ffb0'),emissiveIntensity:1.5,roughness:.4,metalness:.2});ANIMM.push({m,b:1.5,k:'aur'});return m;});
-/* monta a faca de um item: devolve o grupo (no espaço da faca), as infos da pegada e o comprimento da lâmina */
+/* monta a faca de um item: devolve o grupo (no espaço da faca), os grupos que se mexem (borboleta), a pegada e o comprimento da lâmina */
+const REDM=()=>kmat('red',()=>new THREE.MeshStandardMaterial({color:C('#b3121b'),emissive:C('#5a0006'),roughness:.35,metalness:.3}));
+const insMat=c=>kmat('ins:'+c,()=>new THREE.MeshStandardMaterial({color:C(c),roughness:.45,metalness:.25,envMapIntensity:1.1}));
 function buildKnifeModel(it){const G=kgeo(it.kt),g=new THREE.Group(),blade=G.parts[0].geo,len=blade.userData.len;
  const mats={blade:bladeMat(it,len),handle:kmat('h:'+it.h,HANDLE[it.h]||HANDLE.borracha),acc:kmat('a:'+it.a,ACC[it.a]||ACC.aco),dark:kmat('a:preto',ACC.preto)};
- for(const p of G.parts){if(p.role==='inlay'&&it.x!=='aurora')continue;const m=new THREE.Mesh(p.geo,p.role==='inlay'?INLAYM():mats[p.role]||mats.acc);m.position.set(p.p[0],p.p[1],p.p[2]);m.rotation.set(p.r[0],p.r[1],p.r[2]);
-  m.castShadow=m.receiveShadow=true;m.userData.m0=m.material;m.userData.krole=p.role;g.add(m);}
- return{g,grip:G.grip,len};}
+ const grp={},abs={},defs=G.groups||{};
+ const mk=n=>{if(grp[n])return grp[n];const d=defs[n],par=d.par?mk(d.par):g,pp=d.par?abs[d.par]:[0,0],o=new THREE.Group();o.position.set(0,d.pv[0]-pp[0],d.pv[1]-pp[1]);par.add(o);grp[n]=o;abs[n]=d.pv;return o;};
+ for(const p of G.parts){if(p.role==='inlay'&&it.x!=='aurora')continue;
+  const mat=p.role==='inlay'?INLAYM():p.role==='red'?REDM():p.role==='ins'?insMat(typeof it.x==='string'&&it.x[0]==='#'?it.x:'#2b2e33'):mats[p.role]||mats.acc;
+  const m=new THREE.Mesh(p.geo,mat),par=p.grp?mk(p.grp):g,o=p.grp?abs[p.grp]:[0,0];m.position.set(p.p[0],p.p[1]-o[0],p.p[2]-o[1]);m.rotation.set(p.r[0],p.r[1],p.r[2]);
+  m.castShadow=m.receiveShadow=true;m.userData.m0=m.material;m.userData.krole=p.role;par.add(m);}
+ return{g,grp,grip:G.grip,len};}
