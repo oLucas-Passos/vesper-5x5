@@ -93,7 +93,7 @@ recursos/modelos/          braços e personagem (glTF em .json)
 - **Sorteio:** acontece antes da roleta girar, com o gerador aleatório seguro do navegador. Cada raridade divide a chance igualmente entre os seus itens (tabela `CHANCE_DA_RARIDADE`, a soma tem que dar 100).
 - **Inventário:** fica salvo no navegador de cada um (localStorage `vesper.inv`). Trocar de navegador/PC = inventário novo.
 - **Modo teste:** coloque `?teste` no fim do link (ex.: `.../vesper-5x5/?teste`). Caixas infinitas e um inventário separado; tirando o `?teste`, volta o inventário de verdade.
-- **Faca:** tecla V. Clique = golpe (34), botão direito = estocada (62), pelas costas = 90/100. F inspeciona. Ela sempre pode ser usada, mesmo com armas bloqueadas na sala.
+- **Faca:** tecla V. Clique = corte rápido (34; o segundo seguido em menos de 1 s tira 21), botão direito = estocada (62). Atrás do inimigo a faca se levanta e o botão direito vira facada de cima para baixo (100). F inspeciona. Ela sempre pode ser usada, mesmo com armas bloqueadas na sala.
 - **Nunca troque o `id` de um item que já existe** no catálogo: é ele que fica salvo no inventário de quem já ganhou.
 
 ## Trabalhando em dupla

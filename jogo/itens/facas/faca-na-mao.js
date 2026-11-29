@@ -1,17 +1,19 @@
-/* Faca na mão: tecla V. Clique esquerdo = golpe rápido, clique direito = estocada forte, pelas costas = abate na hora.
+/* Faca na mão: tecla V. Clique esquerdo = corte rápido, clique direito = estocada; atrás do inimigo o direito vira facada de cima para baixo (mata).
    F inspeciona (karambit/talon/borboleta giram no dedo; as outras viram a lâmina).
    Arquivo: jogo/itens/facas/faca-na-mao.js (a ordem de carregamento está em jogo/carregador.js)
    A faca entra no fim da lista de armas (WEAP[NGUN]); não conta nas armas liberadas da sala e os bots não usam. */
 'use strict';
 const NGUN=WEAP.length;   // armas de fogo: 0 até NGUN-1; a faca é a NGUN
 /* dano e tempo de cada golpe: dur = duração, hit = quando acerta, sw = quando faz o som, cd = intervalo, range = alcance (m) */
-const MEL=[{dur:.55,hit:.14,sw:.09,cd:.45,dmg:34,back:90,range:1.85},{dur:1.0,hit:.34,sw:.26,cd:.98,dmg:62,back:100,range:1.7}];
+/* golpes (como no CS2): 0 = corte (esquerdo), 1 = estocada (direito), 2 = facada pelas costas (direito, atrás do inimigo).
+   dur = duração, hit = quadro do impacto (~25% do golpe), sw = som do corte, cd = intervalo, range = alcance (m; o esquerdo alcança mais) */
+const MEL=[{dur:.42,hit:.1,sw:.06,cd:.4,dmg:34,rep:21,back:90,range:1.9,tr:[.05,.18]},{dur:1.05,hit:.25,sw:.17,cd:1,dmg:62,back:100,range:1.6,tr:[.15,.33]},{dur:1.1,hit:.3,sw:.22,cd:1.05,dmg:62,back:100,range:1.6,tr:[.2,.4]}];
 /* pegada (no espaço da arma; a câmera olha para −z): palma para baixo, costas da mão para cima, antebraço vindo da direita.
    saber: b = direção da lâmina, z = costas da mão, yw = quanto o cabo cruza a palma na diagonal.
    claw (karambit/talon): x = do indicador para o mindinho (eixo do cabo), z = costas da mão. c = centro do cabo. */
 const KGRIP={saber:{c:V(0,-.03,.03),b:V(-.72,.45,-.55),z:V(.1,.9,.42),yw:.95},claw:{c:V(0,.02,.0),x:V(0,-.85,-.5),z:V(.6,.1,-.79),yw:0}};
 const FACA={it:FACA_PADRAO,piv:null,mdl:null,mode:'saber',KX:V(1,0,0),KY:V(0,1,0)};
-const KS={a:-1,k:0,alt:1,cd:0,hit:false,pd:2,draw:false,dt:9};
+const KS={a:-1,k:0,alt:1,cd:0,hit:false,pd:2,draw:false,dt:9,stop:0,kick:0,chk:0,back:false,rd:0,lastHit:-9};
 const swish=v=>{nz(3200,.11,.2*v,'bandpass');nz(1300,.16,.12*v,'bandpass');};
 function knifePose(gp){const G=KGRIP[gp.mode]||KGRIP.saber,c=G.c.clone(),R=gp.r+.0095,x=(G.x?G.x.clone():G.b.clone().negate()).normalize(),z=G.z.clone();
  const hp=wrapPose(c,x,z,R,.066,G.yw),KX=z.clone().addScaledVector(x,-z.dot(x)).normalize(),KY=x.clone().negate(),KZ=new THREE.Vector3().crossVectors(KX,KY);
@@ -39,7 +41,7 @@ const trail=new THREE.Mesh(trG,new THREE.ShaderMaterial({transparent:true,depthW
  vertexShader:'attribute float a;varying float va;void main(){va=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying float va;void main(){gl_FragColor=vec4(vec3(1.,.97,.92)*va,va);}'}));trail.frustumCulled=false;trail.visible=false;vScene.add(trail);
 const TRQ=[],KTV1=new THREE.Vector3(),KTV2=new THREE.Vector3();
-function trailTick(){const on=KS.a>=0&&KS.a<(KS.k?.42:.26)&&KS.a>(KS.k?.26:.08)&&FACA.blade;
+function trailTick(){const W=MEL[KS.k].tr,on=KS.a>W[0]&&KS.a<W[1]&&FACA.blade;
  if(on){FACA.blade.updateMatrixWorld(true);TRQ.unshift([KTV1.copy(FACA.tip).applyMatrix4(FACA.blade.matrixWorld).toArray(),KTV2.copy(FACA.mid).applyMatrix4(FACA.blade.matrixWorld).toArray()]);}
  else if(TRQ.length)TRQ.pop();
  if(TRQ.length>TRN)TRQ.length=TRN;trail.visible=TRQ.length>1;if(!trail.visible)return;
@@ -60,33 +62,52 @@ WL.innerHTML=WEAP.map((w,i)=>'<div><b>'+(w.melee?'V':i<9?i+1:i===9?'0':'−')+'<
 /* golpe: chamado todo quadro pelo movimento do jogador quando a faca está na mão */
 function meleeTick(dt,can){trailTick();KS.cd-=dt;KS.dt+=dt;if(ST.draw<KS.pd){KS.draw=true;KS.a=-1;KS.dt=0;}KS.pd=ST.draw;
  if(KS.draw&&ST.draw>.12){KS.draw=false;nz(5200,.22,.07,'highpass');tone(2300,.18,.025,'triangle');}
- if(KS.a>=0){const A=MEL[KS.k],a0=KS.a;KS.a+=dt;
-  if(a0<A.sw&&KS.a>=A.sw){swish(KS.k?1.15:1);ST.shake=Math.max(ST.shake,KS.k?.32:.22);const p=cam.position;pushT([myId(),r2(p.x),r2(p.y),r2(p.z),r2(p.x),r2(p.y),r2(p.z),cwi]);}
-  if(!KS.hit&&a0<A.hit&&KS.a>=A.hit){KS.hit=true;meleeHit(A);}if(KS.a>=A.dur)KS.a=-1;}
- if(can&&KS.cd<=0&&ST.draw>=1&&ST.next<0&&(mouseL||mouseR)){if(ST.inspect>=0)ST.inspect=-1;KS.dt=9;KS.k=mouseR?1:0;KS.a=0;KS.hit=false;KS.cd=MEL[KS.k].cd;if(!KS.k)KS.alt=-KS.alt;}}
-/* acerto: alguns raios num cone curto à frente; pelas costas = a vítima olhando para o mesmo lado do golpe */
-const MD=new THREE.Vector3(),MO=[0,0,0],MRAYS=[[0,0],[.13,0],[-.13,0],[0,.1],[0,-.1],[.08,.07],[-.08,.07],[.08,-.07],[-.08,-.07]];
-function meleeHit(A){MO[0]=cam.position.x;MO[1]=cam.position.y;MO[2]=cam.position.z;let best=null,wall=null;
- for(const[ax,ay]of MRAYS){MD.set(ax,ay,-1).normalize().applyQuaternion(cam.quaternion);const d=[MD.x,MD.y,MD.z],tw=MAP.ray(MO,d,A.range);
-  if(!ax&&!ay&&tw<A.range)wall={t:tw,n:MAP.rayN.slice(),d};const he=castChars(MO,d,Math.min(tw,A.range),ME);if(he.e&&(!best||he.t<best.t))best={e:he.e,t:he.t};}
- if(best){if(RS.ph!=='live')return;const e=best.e,dx=e.pos.x-pl.pos.x,dz=e.pos.z-pl.pos.z,L=Math.hypot(dx,dz)||1,y=e.yaw||0,back=(-Math.sin(y)*dx-Math.cos(y)*dz)/L>.42;
-  applyHit(e,back?A.back:A.dmg,false,cwi,myId());hitMark(back,false);nz(260,.12,.32,'lowpass');tone(85,.1,.22,'sine');if(back)nz(900,.06,.2,'bandpass');ST.shake=Math.max(ST.shake,.5);}
- else if(wall){const p=new THREE.Vector3(MO[0]+wall.d[0]*wall.t,MO[1]+wall.d[1]*wall.t,MO[2]+wall.d[2]*wall.t);spark(p,wall.n);tone(2600+Math.random()*500,.07,.08,'triangle');nz(4200,.05,.12,'bandpass');ST.shake=Math.max(ST.shake,.35);}}
+ KS.kick=Math.max(0,KS.kick-dt*7);
+ /* parado atrás de um inimigo: a faca já se prepara (pose de "pronto") e o botão direito vira a facada pelas costas */
+ KS.chk-=dt;if(KS.chk<=0){KS.chk=.1;KS.back=can&&KS.a<0&&!!alvoCostas();}KS.rd+=((KS.back?1:0)-KS.rd)*Math.min(1,dt*8);
+ if(KS.a>=0){if(KS.stop>0)KS.stop-=dt;   // trava de impacto (hitstop)
+  else{const A=MEL[KS.k],a0=KS.a;KS.a+=dt;
+   if(a0<A.sw&&KS.a>=A.sw){swish(KS.k?1.15:1);ST.shake=Math.max(ST.shake,KS.k?.32:.22);const p=cam.position;pushT([myId(),r2(p.x),r2(p.y),r2(p.z),r2(p.x),r2(p.y+(KS.k?.02:0)),r2(p.z),cwi]);}
+   if(!KS.hit&&a0<A.hit&&KS.a>=A.hit){KS.hit=true;meleeHit(A);}if(KS.a>=A.dur)KS.a=-1;}}
+ if(can&&KS.cd<=0&&ST.draw>=1&&ST.next<0&&(mouseL||mouseR)){if(ST.inspect>=0)ST.inspect=-1;KS.dt=9;
+  let k=mouseR?1:0;if(k===1&&alvoCostas())k=2;   // checagem antes do golpe: escolhe a animação certa
+  KS.k=k;KS.a=0;KS.hit=false;KS.stop=0;KS.cd=MEL[k].cd;if(!k)KS.alt=-KS.alt;}}
+/* detecção: primeiro um raio fino no centro da mira; se não pegar ninguém, um "volume" de raios em volta (pega golpe de raspão) */
+const MD=new THREE.Vector3(),MO=[0,0,0],MRAYS=[[.13,0],[-.13,0],[0,.1],[0,-.1],[.08,.07],[-.08,.07],[.08,-.07],[-.08,-.07],[.2,0],[-.2,0]];
+function meleeTrace(range){MO[0]=cam.position.x;MO[1]=cam.position.y;MO[2]=cam.position.z;let best=null,wall=null;
+ MD.set(0,0,-1).applyQuaternion(cam.quaternion);let d=[MD.x,MD.y,MD.z],tw=MAP.ray(MO,d,range);if(tw<range)wall={t:tw,n:MAP.rayN.slice(),d};
+ let he=castChars(MO,d,Math.min(tw,range),ME);if(he.e)return{best:{e:he.e,t:he.t},wall};
+ for(const[ax,ay]of MRAYS){MD.set(ax,ay,-1).normalize().applyQuaternion(cam.quaternion);d=[MD.x,MD.y,MD.z];tw=MAP.ray(MO,d,range);he=castChars(MO,d,Math.min(tw,range),ME);if(he.e&&(!best||he.t<best.t))best={e:he.e,t:he.t};}
+ return{best,wall};}
+/* pelas costas: os dois olhando para o mesmo lado (produto escalar das direções) e você atrás dele */
+function deCostas(e){const fa=[-Math.sin(pl.yaw),-Math.cos(pl.yaw)],y=e.yaw||0,fb=[-Math.sin(y),-Math.cos(y)],dx=e.pos.x-pl.pos.x,dz=e.pos.z-pl.pos.z,L=Math.hypot(dx,dz)||1;
+ return fa[0]*fb[0]+fa[1]*fb[1]>.5&&(dx*fb[0]+dz*fb[1])/L>.2;}
+function alvoCostas(){if(RS.ph!=='live')return null;const r=meleeTrace(MEL[2].range);return r.best&&deCostas(r.best.e)?r.best:null;}
+function meleeHit(A){const r=meleeTrace(A.range);
+ if(r.best){if(RS.ph!=='live')return;const e=r.best.e,back=deCostas(e);let dm=back?A.back:A.dmg;
+  if(KS.k===0&&!back&&now-KS.lastHit<1)dm=A.rep;   // cortes seguidos: o segundo tira menos
+  KS.lastHit=now;applyHit(e,dm,false,cwi,myId());hitMark(back,false);nz(260,.12,.32,'lowpass');tone(85,.1,.22,'sine');if(back)nz(900,.06,.2,'bandpass');
+  KS.stop=.07;KS.kick=1;ST.shake=Math.max(ST.shake,.5);}
+ else if(r.wall){const w=r.wall,p=new THREE.Vector3(MO[0]+w.d[0]*w.t,MO[1]+w.d[1]*w.t,MO[2]+w.d[2]*w.t);spark(p,w.n);decal(p,w.n);
+  tone(2600+Math.random()*500,.07,.08,'triangle');nz(4200,.05,.12,'bandpass');KS.stop=.05;KS.kick=.8;ST.shake=Math.max(ST.shake,.35);}}
 /* animação: deslocamento [x,y,z, rx,ry,rz] somado ao rig da arma */
 /* golpes em quadros-chave: [tempo, [x,y,z, rx,ry,rz], curva]. curva 'f' = rápido (o corte), senão suave.
    golpe: arma à direita e corta varrendo para a esquerda (o próximo volta da esquerda para a direita);
    estocada: recua, gira a ponta para frente e espeta, segura um instante e volta. */
 const KO=[0,0,0,0,0,0],K00=[0,0,0,0,0,0];
 const KEYS={
- corte:[[0,K00],[.1,[.06,.045,.035,.08,-.4,-.3]],[.15,[-.04,-.015,-.035,-.02,.25,.12],'f'],[.21,[-.18,-.04,-.02,-.12,.82,.5],'f'],[.3,[-.16,-.035,-.015,-.1,.74,.46]],[.55,K00]],
- volta:[[0,K00],[.1,[-.09,.05,.03,.06,.5,.35]],[.15,[0,-.015,-.035,0,-.1,-.05],'f'],[.21,[.11,-.035,-.02,-.06,-.6,-.42],'f'],[.3,[.1,-.03,-.015,-.05,-.55,-.38]],[.55,K00]],
- estocada:[[0,K00],[.22,[.035,-.03,.075,.05,-.5,.1]],[.34,[-.025,.005,-.125,.05,-.95,.25],'f'],[.4,[-.02,.004,-.115,.05,-.92,.3]],[.5,[-.018,0,-.1,.05,-.9,.25]],[.95,K00]]};
+ corte:[[0,K00],[.05,[.04,.03,.02,.05,-.25,-.18]],[.1,[-.05,-.015,-.035,-.02,.3,.14],'f'],[.15,[-.18,-.04,-.02,-.12,.82,.5],'f'],[.22,[-.16,-.035,-.015,-.1,.74,.46]],[.42,K00]],
+ volta:[[0,K00],[.05,[-.06,.035,.02,.04,.35,.25]],[.1,[0,-.015,-.035,0,-.12,-.06],'f'],[.15,[.11,-.035,-.02,-.06,-.6,-.42],'f'],[.22,[.1,-.03,-.015,-.05,-.55,-.38]],[.42,K00]],
+ estocada:[[0,K00],[.15,[.035,-.03,.08,.05,-.5,.1]],[.25,[-.025,.005,-.13,.05,-.95,.25],'f'],[.33,[-.02,.004,-.12,.05,-.92,.3]],[.45,[-.018,0,-.105,.05,-.9,.25]],[1.05,K00]],
+ costas:[[0,K00],[.2,[.01,.1,.05,.55,-.15,-.1]],[.3,[-.02,-.05,-.1,-1,-.25,.1],'f'],[.4,[-.02,-.06,-.1,-.98,-.25,.1]],[.55,[-.015,-.04,-.08,-.8,-.2,.08]],[1.1,K00]]};
+const PRONTO=[0,.03,.015,.2,-.05,-.08];   // faca levantada quando dá para dar a facada pelas costas
 const KQA=new THREE.Quaternion(),KQB=new THREE.Quaternion();
 function keyPose(K,t){for(let i=1;i<K.length;i++)if(t<=K[i][0]||i===K.length-1){const a=K[i-1],b=K[i],u=clamp((t-a[0])/(b[0]-a[0]),0,1),e=b[2]==='f'?1-(1-u)*(1-u):u*u*(3-2*u);
   for(let k=0;k<6;k++)KO[k]=a[1][k]+(b[1][k]-a[1][k])*e;return;}}
 function meleeAnim(){KO.fill(0);const t=KS.a;
- if(t>=0)keyPose(KS.k?KEYS.estocada:KS.alt>0?KEYS.corte:KEYS.volta,t);
+ if(t>=0)keyPose(KS.k===2?KEYS.costas:KS.k?KEYS.estocada:KS.alt>0?KEYS.corte:KEYS.volta,t);
  else if(ST.inspect<0){KO[1]+=Math.sin(now*1.6)*.0025;KO[3]+=Math.sin(now*1.25)*.018;KO[5]+=Math.sin(now*.85)*.025;}   // mão parada respira
+ for(let i=0;i<6;i++)KO[i]+=PRONTO[i]*KS.rd;KO[2]+=.018*KS.kick;KO[3]+=.05*KS.kick;   // pose de pronto + tranco do impacto
  /* sacar (1 s) e inspecionar (F): cada tipo tem o seu floreio. borb = giro da borboleta (lâmina no pino A, cabo B no pino B) */
  let a1=0,a2=0,borb=null;const tp=FACA.it.kt,claw=FACA.mode==='claw',bf=tp==='borboleta';
  if(KS.dt<1.1&&KS.a<0){const e=ease(clamp(KS.dt/(bf?1:.75),0,1)),up=Math.sin(Math.PI*clamp(KS.dt/.9,0,1));KO[1]+=.03*up;KO[4]+=.25*up;
