@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-versao="28">
+<html lang="pt-BR" data-versao="29">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="estilos/telas/apelido-e-equipes.css">
 <link rel="stylesheet" href="estilos/telas/salas.css">
 <link rel="stylesheet" href="estilos/telas/roleta-e-inventario.css">
+<link rel="stylesheet" href="estilos/telas/conta-e-mercado.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -23,7 +24,7 @@
   <g fill="#050505"><circle cx="-80" r="3.5"/><circle cx="-50" r="3.5"/><circle cx="-25" r="3"/><circle cx="25" r="3"/><circle cx="50" r="3.5"/><circle cx="80" r="3.5"/><circle cy="25" r="3"/><circle cy="50" r="3.5"/><circle cy="80" r="3.5"/><circle cy="-50" r="3.5"/></g>
   <circle r="2.6" fill="#ff2a2a"/><circle r="497" fill="none" stroke="#111" stroke-width="7"/></svg><b id="lunZ">8x</b></div>
 <div class="hud" id="hud" hidden>
-  <div class="keys"><span><b>Clique</b>atira</span><span><b>Botão dir.</b>mira</span><span><b>R</b>recarrega</span><span><b>Shift</b>desliza / agacha</span><span><b>WASD</b>anda</span><span><b>Espaço</b>pula</span><span><b>1–0, −</b>armas</span><span><b>V</b>faca</span><span><b>F</b>inspeciona</span><span><b>Q</b>anterior</span><span><b>Roda</b>troca</span><span><b>Tab</b>placar</span><span><b>Enter</b>chat</span><span style="opacity:.55">VESPER 5x5 · v28</span></div>
+  <div class="keys"><span><b>Clique</b>atira</span><span><b>Botão dir.</b>mira</span><span><b>R</b>recarrega</span><span><b>Shift</b>desliza / agacha</span><span><b>WASD</b>anda</span><span><b>Espaço</b>pula</span><span><b>1–0, −</b>armas</span><span><b>V</b>faca</span><span><b>F</b>inspeciona</span><span><b>Q</b>anterior</span><span><b>Roda</b>troca</span><span><b>Tab</b>placar</span><span><b>Enter</b>chat</span><span style="opacity:.55">VESPER 5x5 · v29</span></div>
   <div class="fps" id="fps"><i></i><b id="fpsn">--</b><span id="fpsx"></span></div>
   <div class="xh" id="xh"><i></i><i></i><i></i><i></i></div>
   <div class="rel" id="rel"></div><div class="zone" id="zone"></div><div class="toast" id="toast"></div><div class="team" id="team"></div>
@@ -41,6 +42,7 @@
   <div class="card">
     <h1>VESPER</h1>
     <p>Entre numa sala aberta ou crie a sua (número de 1 a 9). Modos: equipes, mata-mata e rouba-bandeira.</p>
+    <div class="acc" id="acc"><span id="accTxt"></span><button id="accBtn" type="button" class="mini" hidden>ENTRAR / CRIAR CONTA</button></div>
     <input id="nick" maxlength="14" placeholder="Seu nome" autocomplete="off">
     <div id="lobby"><div class="rooms" id="rooms"></div><button id="mkBtn" type="button">CRIAR SALA</button></div>
     <div id="create" hidden><h3>Nova sala</h3>
@@ -72,7 +74,7 @@
   <div class="cx-box" role="dialog" aria-modal="true" aria-labelledby="cxTitle">
     <header class="cx-hd">
       <div class="cx-tt"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16 24 8l18 8v18l-18 8-18-8z" fill="#2a2210" stroke="#ffc23a" stroke-width="2" stroke-linejoin="round"/><path d="M6 16l18 8 18-8M24 24v18" fill="none" stroke="#ffc23a" stroke-width="2" stroke-linejoin="round"/><path d="M15 11.7 33 20" stroke="#ffe08a" stroke-width="2.4"/></svg><div><b id="cxTitle">CAIXA VESPER</b><span id="cxN">0 caixas para abrir</span></div></div>
-      <nav class="cx-tabs"><button type="button" data-tab="abrir" class="on">ABRIR</button><button type="button" data-tab="inv">INVENTÁRIO</button><button type="button" data-tab="ch">CHANCES</button></nav>
+      <nav class="cx-tabs"><button type="button" data-tab="abrir" class="on">ABRIR</button><button type="button" data-tab="inv">INVENTÁRIO</button><button type="button" data-tab="mk">MERCADO</button><button type="button" data-tab="tr">TROCAS</button><button type="button" data-tab="ch">CHANCES</button></nav>
       <button type="button" class="cx-x" id="cxX" aria-label="Fechar">✕</button>
     </header>
     <section class="cx-pane" id="cxP-abrir">
@@ -81,11 +83,31 @@
       <div class="cx-odds" id="cxOdds"></div>
     </section>
     <section class="cx-pane" id="cxP-inv" hidden><div class="cx-inv" id="cxInv"></div></section>
+    <section class="cx-pane" id="cxP-mk" hidden><div class="mk" id="mk"></div></section>
+    <section class="cx-pane" id="cxP-tr" hidden><div class="mk" id="trc"></div></section>
     <section class="cx-pane" id="cxP-ch" hidden><div class="cx-ch" id="cxCh"></div></section>
   </div>
   <div class="cx-win" id="cxWin" hidden><div class="cx-wbg"></div><div class="cx-wc"><small id="cxWt"></small><canvas id="cxPrev" width="960" height="540"></canvas><h2 id="cxWn"></h2><p id="cxWs"></p>
     <div class="cx-wb"><button type="button" id="cxEq">EQUIPAR</button><button type="button" id="cxMore">ABRIR OUTRA</button><button type="button" id="cxOk" class="ghost">CONTINUAR</button></div></div></div>
   <canvas class="cx-fx" id="cxFx"></canvas>
+</div>
+<!-- CONTA: entrar / criar conta (código em jogo/conta/contas.js, visual em estilos/telas/conta-e-mercado.css) -->
+<div class="ct" id="ct" hidden>
+  <div class="ct-box" role="dialog" aria-modal="true" aria-labelledby="ctT">
+    <button type="button" class="cx-x" id="ctX" aria-label="Fechar">✕</button>
+    <h2 id="ctT">SUA CONTA VESPER</h2>
+    <nav class="ct-tabs"><button type="button" data-ct="in" class="on">ENTRAR</button><button type="button" data-ct="up">CRIAR CONTA</button></nav>
+    <form id="ctF" autocomplete="on" novalidate>
+      <label>ID de login <small>(secreto, só para entrar)</small><input id="ctId" name="username" autocomplete="username" maxlength="20" autocapitalize="none" spellcheck="false"></label>
+      <label id="ctNmL" hidden>Nome no jogo <small>(o que os outros veem; diferente do ID)</small><input id="ctNm" name="nickname" autocomplete="nickname" maxlength="14"></label>
+      <label>Senha<input id="ctPw" name="password" type="password" autocomplete="current-password" maxlength="72"></label>
+      <label id="ctPw2L" hidden>Repita a senha<input id="ctPw2" type="password" autocomplete="new-password" maxlength="72"></label>
+      <label class="ck"><input type="checkbox" id="ctLb" checked> Manter conectado neste aparelho</label>
+      <p class="ct-err" id="ctErr" aria-live="polite"></p>
+      <button type="submit" id="ctGo" class="ct-go">ENTRAR</button>
+    </form>
+    <p class="ct-nota">Com conta, seus itens e moedas ficam salvos no servidor (em qualquer computador) e você pode usar o MERCADO e as TROCAS. Conta nova ganha 50 moedas.</p>
+  </div>
 </div>
 <!-- motor 3D (three.js) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

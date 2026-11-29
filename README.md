@@ -1,8 +1,8 @@
 # VESPER 5x5
 
-FPS de navegador feito com three.js: bairro europeu, 11 armas + faca, bots, salas numeradas (1 a 9) e modos equipes, mata-mata e rouba-bandeira. Multiplayer sem login (conexão direta entre navegadores).
+FPS de navegador feito com three.js: bairro europeu, 11 armas + faca, bots, salas numeradas (1 a 9) e modos equipes, mata-mata e rouba-bandeira. Multiplayer por conexão direta entre navegadores; conta opcional para guardar itens e negociar.
 
-Cada partida vencida dá uma **CAIXA VESPER**: a roleta sorteia 1 entre 12 facas (karambit e borboleta) e 40 skins de armas (faca: ~1 a cada 100 caixas; Karambit | Aurora: 1 em 1000).
+Cada partida vencida dá **10 moedas**; a **CAIXA VESPER** custa 50. A roleta sorteia 1 entre 12 facas (karambit e borboleta) e 40 skins de armas (faca: ~1 a cada 100 caixas; Karambit | Aurora: 1 em 1000). Com **conta** (ID + senha), os itens ficam no servidor e dá para **vender no mercado** e **trocar** com outros jogadores.
 
 ## Rodar no seu PC
 
@@ -40,7 +40,10 @@ ou a extensão **Live Server** do VS Code. Não tem passo de build: mexeu em qua
 | Formato 3D de cada faca | `jogo/itens/facas/modelos-das-facas.js` |
 | Contorno exato da karambit e da borboleta (tirado das fotos de referência) | `jogo/itens/facas/contornos-das-facas.js` |
 | Dano, alcance e animação da faca, pegada na mão | `jogo/itens/facas/faca-na-mao.js` |
-| Quando se ganha caixa, o que fica salvo | `jogo/itens/inventario.js` |
+| Moedas por vitória, preço da caixa, o que fica salvo | `jogo/itens/inventario.js` |
+| Login, criar conta, sessão salva | `jogo/conta/contas.js` (endereço do servidor: `jogo/conta/servidor.js`) |
+| Mercado e trocas | `jogo/itens/mercado/mercado.js` (visual: `estilos/telas/conta-e-mercado.css`) |
+| Banco de dados (tabelas e regras do servidor) | `servidor/banco-de-dados.sql` |
 | A roleta, a revelação do item, inventário e chances | `jogo/itens/roleta/roleta.js` (visual: `estilos/telas/roleta-e-inventario.css`) |
 
 ## Estrutura
@@ -50,13 +53,14 @@ index.html                 a página (marcação do HUD e dos menus)
 estilos/                   todo o CSS
   base/                    cores e tela cheia
   hud/                     vida, munição, mira, placar, avisos, minimapa
-  telas/                   menu inicial, apelido/equipes, salas, caixa/roleta
+  telas/                   menu inicial, apelido/equipes, salas, caixa/roleta, conta e mercado
 jogo/                      o código do jogo
   carregador.js            ORDEM em que tudo carrega (mapa e jogo)
   laco-principal.js        roda a cada quadro e chama o resto
   motor/                   renderizador, texturas por código, formas auxiliares
   mapa/                    pega o mapa montado e coloca na cena
   graficos/                qualidade e menu GRÁFICOS
+  conta/                   login, criar conta, sessão salva, endereço do servidor
   armas/
     arsenal/               as 11 armas (0 = peças e miras comuns)
     acabamento/            texturas e marcações das armas
@@ -65,6 +69,7 @@ jogo/                      o código do jogo
   itens/                   CAIXA VESPER: catálogo, skins, inventário
     facas/                 modelos das facas e a faca na mão (tecla V)
     roleta/                roleta, revelação, inventário e chances
+    mercado/               mercado (comprar/vender) e trocas entre jogadores
   jogador/                 movimento, tiro, recarga, animação da arma
   efeitos/                 marcas, faíscas, cápsulas, som
   interface/               HUD, FPS, teclado, placar da partida
@@ -74,6 +79,7 @@ jogo/                      o código do jogo
     modos/                 equipes, mata-mata, rouba-bandeira
     bots/                  navegação e inteligência dos bots
     personagens/           soldados vistos de fora, tiros dos outros
+servidor/                  banco de dados das contas (rodar no Supabase)
 mapa/                      o mapa, em partes numeradas na ordem de montagem
   0-inicio/  1-texturas-e-materiais/  2-geometria-e-colisao/  3-ceu-e-luz/
   4-predios/  5-bairro/  6-objetos/  7-interiores/  8-onde-fica-cada-coisa/
@@ -89,12 +95,22 @@ recursos/modelos/          braços e personagem (glTF em .json)
 
 ## Caixas, facas e skins
 
-- **Ganhar caixa:** vencer uma partida (equipes/rouba-bandeira: sua equipe; mata-mata: você). Todo mundo começa com 1 caixa de boas-vindas.
-- **Sorteio:** acontece antes da roleta girar, com o gerador aleatório seguro do navegador. Cada raridade divide a chance igualmente entre os seus itens (tabela `CHANCE_DA_RARIDADE`, a soma tem que dar 100).
-- **Inventário:** fica salvo no navegador de cada um (localStorage `vesper.inv`). Trocar de navegador/PC = inventário novo.
+- **Moedas:** vencer uma partida dá 10 (equipes/rouba-bandeira: sua equipe; mata-mata: você). A caixa custa 50. Começa com 50 (1 caixa). Caixas grátis ganhas antes das moedas continuam valendo.
+- **Sorteio:** acontece antes da roleta girar. Com conta, é feito no servidor; sem conta, no navegador. Cada raridade divide a chance igualmente entre os seus itens (tabela `CHANCE_DA_RARIDADE`, a soma tem que dar 100). Mudou chances ou itens? Rode de novo o `servidor/banco-de-dados.sql` (a parte do catálogo é gerada a partir de `jogo/itens/catalogo.js`).
+- **Sem conta:** inventário e moedas ficam só no navegador (localStorage `vesper.inv`), sem mercado nem trocas.
+- **Com conta:** menu → ENTRAR / CRIAR CONTA. O **ID de login** é secreto; os outros veem o **nome no jogo** (tem que ser diferente do ID). "Manter conectado" guarda um código de sessão no navegador (90 dias): o jogo entra sozinho. Na janela das caixas: **MERCADO** (comprar e vender por moedas) e **TROCAS** (seus itens + moedas por itens + moedas de outro jogador; ele aceita ou recusa).
+- **Anti-trapaça:** o navegador não mexe nas tabelas; só chama as funções de `servidor/banco-de-dados.sql`, que conferem moedas, donos e itens. Vitória paga 1 vez por partida, no máximo 1 a cada 2 minutos e 40 por dia. Senhas com bcrypt; 8 senhas erradas travam a conta por 10 minutos; no máximo 5 contas novas por conexão por dia.
 - **Modo teste:** coloque `?teste` no fim do link (ex.: `.../vesper-5x5/?teste`). Caixas infinitas e um inventário separado; tirando o `?teste`, volta o inventário de verdade.
 - **Faca:** tecla V. Clique = corte rápido (34; o segundo seguido em menos de 1 s tira 21), botão direito = estocada (62). Atrás do inimigo a faca se levanta e o botão direito vira facada de cima para baixo (100). F inspeciona. Ela sempre pode ser usada, mesmo com armas bloqueadas na sala.
 - **Nunca troque o `id` de um item que já existe** no catálogo: é ele que fica salvo no inventário de quem já ganhou.
+
+## Ligar as contas (Supabase, grátis)
+
+1. Crie uma conta em supabase.com e um projeto novo (região São Paulo).
+2. No projeto: **SQL Editor** → cole o arquivo `servidor/banco-de-dados.sql` inteiro → **Run**. (Pode rodar de novo quando quiser; não apaga nada.)
+3. **Project Settings → API** (ou **Data API**): copie a **Project URL** e a chave pública (**anon** ou **publishable**).
+4. Ponha as duas em `jogo/conta/servidor.js` e suba. Pronto: aparece ENTRAR / CRIAR CONTA no menu.
+- A chave pública pode ficar no código. **Nunca** ponha a chave `service_role`/`secret` no jogo.
 
 ## Trabalhando em dupla
 

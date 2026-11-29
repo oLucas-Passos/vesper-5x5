@@ -1,30 +1,59 @@
-/* Inventário: caixas, itens ganhos e o que está equipado (fica salvo neste navegador, em localStorage "vesper.inv").
+/* Inventário: moedas, caixas, itens ganhos e o que está equipado.
    Arquivo: jogo/itens/inventario.js (a ordem de carregamento está em jogo/carregador.js)
-   Ganha 1 CAIXA VESPER a cada partida vencida: equipes/rouba-bandeira = sua equipe venceu; mata-mata = você venceu. */
+   - COM CONTA (jogo/conta/contas.js): itens, moedas e equipados ficam no servidor; dá para vender no MERCADO e trocar (TROCAS).
+   - SEM CONTA: fica só neste navegador (localStorage "vesper.inv"), sem mercado.
+   Moedas: cada partida vencida dá 10 (equipes/rouba-bandeira = sua equipe venceu; mata-mata = você venceu). A caixa custa 50. */
 'use strict';
-/* MODO TESTE: com ?teste no fim do link, as caixas são infinitas e tudo o que sair fica num inventário separado
-   (localStorage "vesper.inv-teste"); abrindo o link normal, volta o inventário de verdade. */
-const TESTE=/[?&]teste\b/i.test(location.search)||document.documentElement.dataset.teste==='1',INVK=TESTE?'inv-teste':'inv';
-const INV=(()=>{const d={v:1,cx:0,it:{},eq:{},ult:[],bv:0,lt:0},s=store.get(INVK,null);if(!s||typeof s!=='object')return d;const o=Object.assign(d,s);
- o.cx=Math.max(0,Math.min(999,o.cx|0));if(!o.it||typeof o.it!=='object')o.it={};if(!o.eq||typeof o.eq!=='object')o.eq={};if(!Array.isArray(o.ult))o.ult=[];
+const PRECO_CAIXA=50,MOEDAS_VITORIA=10,INVK=TESTE?'inv-teste':'inv';
+/* inventário deste navegador (sem conta). cx = caixas grátis ganhas antes de existirem moedas (continuam valendo) */
+const INVL=(()=>{const d={v:2,cx:0,mo:0,it:{},eq:{},ult:[],bv:0,lt:0},s=store.get(INVK,null);if(!s||typeof s!=='object')return d;const o=Object.assign(d,s);
+ o.cx=Math.max(0,Math.min(999,o.cx|0));o.mo=Math.max(0,Math.min(1e6,o.mo|0));if(!o.it||typeof o.it!=='object')o.it={};if(!o.eq||typeof o.eq!=='object')o.eq={};if(!Array.isArray(o.ult))o.ult=[];
  for(const k of Object.keys(o.it))if(!ITEM.has(k))delete o.it[k];return o;})();
-const saveInv=()=>store.set(INVK,INV);
-if(TESTE){INV.cx=99;INV.bv=1;}
+let INV=INVL;   // o que o jogo mostra agora: INVL (sem conta) ou o inventário da conta (montado em invDoServidor)
+const saveInv=()=>{if(INV===INVL)store.set(INVK,INVL);};
+if(TESTE){INVL.cx=99;INVL.bv=1;}
 const temItem=id=>id==='k-padrao'||(INV.it[id]|0)>0;
-function addItem(id){INV.it[id]=(INV.it[id]|0)+1;INV.ult.unshift(id);INV.ult.length=Math.min(INV.ult.length,30);saveInv();}
+const caixasPossiveis=()=>TESTE?99:(INV.cx|0)+Math.floor((INV.mo|0)/PRECO_CAIXA);
+function addItem(id){INVL.it[id]=(INVL.it[id]|0)+1;INVL.ult.unshift(id);INVL.ult.length=Math.min(INVL.ult.length,30);saveInv();}
 const equipado=it=>it.tipo==='faca'?(INV.eq.k||'k-padrao')===it.id:(it.p?INV.eq['w'+it.w]===it.id:!INV.eq['w'+it.w]);
-function equipar(it){if(!it||!temItem(it.id))return false;
- if(it.tipo==='faca'){INV.eq.k=it.id;setKnife(it.id);}
- else if(!it.p){delete INV.eq['w'+it.w];applySkin(it.w,null);}
- else{INV.eq['w'+it.w]=it.id;applySkin(it.w,it.id);}
- saveInv();if(typeof cxBadge==='function')cxBadge();return true;}
-for(let i=0;i<NGUN;i++){const id=INV.eq['w'+i];if(id&&temItem(id))applySkin(i,id);}
-if(INV.eq.k&&temItem(INV.eq.k))setKnife(INV.eq.k);
-/* caixa de boas-vindas (só a primeira vez), para todo mundo conhecer a roleta */
+/* põe nas armas o que está equipado (só refaz o que mudou) */
+const EQA={};
+function aplicarEquip(){for(let i=0;i<NGUN;i++){const id=INV.eq['w'+i],v=id&&temItem(id)?id:null;if(EQA['w'+i]!==v){EQA['w'+i]=v;applySkin(i,v);}}
+ const k=INV.eq.k&&temItem(INV.eq.k)?INV.eq.k:'k-padrao';if(EQA.k!==k){EQA.k=k;setKnife(k);}}
+const invMudou=()=>{aplicarEquip();if(typeof cxBadge==='function')cxBadge();if(typeof cxRefresh==='function')cxRefresh();};
+/* inventário da conta: conta quantos de cada item e traduz o equipado (uid do item) para o id do item */
+function invDoServidor(){const it={},eq={},uid={};
+ for(const x of CONTA.itens){if(!ITEM.has(x.item))continue;it[x.item]=(it[x.item]|0)+1;uid[x.uid]=x.item;}
+ for(const k in CONTA.equip){const id=uid[CONTA.equip[k]];if(id)eq[k]=id;}
+ INV={v:2,cx:0,mo:CONTA.moedas,it,eq,ult:[],online:true};invMudou();}
+function invLocal(){INV=INVL;invMudou();}
+function equipar(it){if(!it||!temItem(it.id))return false;const slot=it.tipo==='faca'?'k':'w'+it.w,padrao=it.tipo==='faca'?it.id==='k-padrao':!it.p;
+ if(padrao)delete INV.eq[slot];else INV.eq[slot]=it.id;
+ if(INV.online){const x=padrao?null:CONTA.itens.find(y=>y.item===it.id&&!y.an)||CONTA.itens.find(y=>y.item===it.id);
+  if(padrao)delete CONTA.equip[slot];else CONTA.equip[slot]=x.uid;
+  rpcT('equipar',{p_slot:slot,p_uid:padrao?null:x.uid}).then(e=>{if(e&&typeof e==='object')CONTA.equip=e;}).catch(e=>toast(e.message));}
+ else saveInv();
+ aplicarEquip();if(typeof cxBadge==='function')cxBadge();return true;}
+/* abre uma caixa: na conta o sorteio é feito no servidor; sem conta, aqui mesmo. Devolve o item que saiu. */
+async function pegarCaixa(){
+ if(TESTE){const w=sortearItem();addItem(w.id);return w;}
+ if(INV.online){const j=await rpcT('abrir_caixa'),w=ITEM.get(j.item);CONTA.moedas=INV.mo=j.moedas|0;CONTA.itens.unshift({uid:j.uid,item:j.item,an:false});
+  if(typeof contaUI==='function')contaUI();if(!w)throw new Error('Saiu um item que este jogo ainda não conhece: atualize a página (Ctrl+F5).');return w;}
+ if(INVL.cx>0)INVL.cx--;else if(INVL.mo>=PRECO_CAIXA)INVL.mo-=PRECO_CAIXA;else throw new Error('Você precisa de '+PRECO_CAIXA+' moedas para abrir uma caixa.');
+ const w=sortearItem();addItem(w.id);return w;}
+/* depois da roleta: mostra o item novo no inventário (a conta só é remontada aqui, para não mexer em nada durante o giro) */
+function caixaTerminou(){if(INV.online)invDoServidor();else invMudou();}
+aplicarEquip();
+/* boas-vindas (só a primeira vez neste navegador): 50 moedas = 1 caixa. Conta nova ganha as 50 no servidor. */
 if(TESTE)setTimeout(()=>toast('MODO TESTE: caixas infinitas. O que sair aqui não vai para o inventário de verdade.'),2500);
-else if(!INV.bv){INV.bv=1;INV.cx++;saveInv();setTimeout(()=>toast('Você ganhou 1 CAIXA VESPER de boas-vindas! Abra em CAIXAS, no menu.'),3000);}
-/* +1 caixa quando a partida termina e você está do lado vencedor */
+else if(!INVL.bv){INVL.bv=1;INVL.mo+=PRECO_CAIXA;saveInv();setTimeout(()=>{if(!INV.online)toast('Você ganhou '+PRECO_CAIXA+' moedas de boas-vindas: dá 1 caixa! Abra em CAIXAS, no menu.');},3000);}
+/* +10 moedas quando a partida termina e você está do lado vencedor */
+function moedaGanha(n){if(typeof cxBadge==='function')cxBadge();toast('+'+n+' MOEDAS pela vitória! A caixa custa '+PRECO_CAIXA+' (menu → CAIXAS).');if(typeof cxGanhou==='function')cxGanhou();}
+async function ganhouPartida(){
+ if(TESTE){toast('Vitória! (modo teste: aqui não conta moedas)');return;}
+ if(INV.online){try{const j=await rpcT('registrar_vitoria',{p_chave:String(HOST||'?')+'-'+RS.mt+'-'+CFG.m});CONTA.moedas=INV.mo=j.moedas|0;if(typeof contaUI==='function')contaUI();
+   if(j.ganho)moedaGanha(j.ganho);else if(j.aviso)toast(j.aviso);}catch(e){toast('Vitória! Mas não deu para salvar as moedas: '+e.message);}return;}
+ if(Date.now()-(INVL.lt||0)<15000)return;INVL.lt=Date.now();INVL.mo+=MOEDAS_VITORIA;saveInv();moedaGanha(MOEDAS_VITORIA);}
 let cxFim=false;
-setInterval(()=>{const fim=!!(me.joined&&RS.ph==='end'&&RS.mo);if(fim&&!cxFim&&RS.win){const ganhei=CFG.m==='d'?RS.win===myId():RS.win===pl.team;
-  if(ganhei&&Date.now()-(INV.lt||0)>15000){INV.cx++;INV.lt=Date.now();saveInv();if(typeof cxBadge==='function')cxBadge();toast('+1 CAIXA VESPER! Abra em CAIXAS, no menu (Esc).');if(typeof cxGanhou==='function')cxGanhou();}}
+setInterval(()=>{const fim=!!(me.joined&&RS.ph==='end'&&RS.mo);if(fim&&!cxFim&&RS.win){const ganhei=CFG.m==='d'?RS.win===myId():RS.win===pl.team;if(ganhei)ganhouPartida();}
  cxFim=fim;},300);

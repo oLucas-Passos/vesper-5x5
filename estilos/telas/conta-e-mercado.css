@@ -1,0 +1,110 @@
+/* CONTA (barra no menu e janela de login), MERCADO e TROCAS
+   Código: jogo/conta/contas.js e jogo/itens/mercado/mercado.js */
+/* moeda: número com a moedinha dourada na frente */
+.moeda{display:inline-flex;align-items:center;gap:5px;font:700 15px Rajdhani,sans-serif;color:#ffd56a;letter-spacing:.04em}
+.moeda::before{content:'';width:13px;height:13px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffc23a 45%,#b77a0c);box-shadow:inset 0 0 0 1.5px #8a5a06,0 0 6px rgba(255,194,58,.45)}
+/* barra da conta no cartão inicial */
+.card .acc{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;border-radius:4px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);font:500 13px Rubik,sans-serif;color:#cfd3da}
+.card .acc #accTxt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.card .acc #accTxt b{font:700 17px Rajdhani,sans-serif;letter-spacing:.04em;color:#fff}
+.card .acc #accTxt em{font-style:normal;font-size:12px;color:#1b1406;background:#ffc23a;border-radius:3px;padding:0 6px}
+.card .acc button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;padding:7px 11px;border-radius:3px;font:700 13px Rajdhani,sans-serif;letter-spacing:.1em;background:linear-gradient(180deg,#ffd56a,#f0a81e);color:#1b1406;text-align:center}
+.card .acc button.ghost{background:transparent;color:#cfd3da;box-shadow:inset 0 0 0 1px #555a62}
+.card .acc button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.card .acc button[hidden]{display:none}
+#nick:disabled{opacity:.75;cursor:not-allowed}
+/* janela de login */
+.ct{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:16px;background:rgba(6,7,9,.82);backdrop-filter:blur(5px)}
+.ct-box{position:relative;width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px 18px;background:linear-gradient(180deg,rgba(23,25,30,.99),rgba(13,14,17,.99));border-top:2px solid var(--gold,#ffc23a);border-radius:0 0 8px 8px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+.ct-box .cx-x{position:absolute;top:8px;right:8px}
+.ct-box h2{margin:0 0 14px;font:700 26px/1 Rajdhani,sans-serif;letter-spacing:.1em}
+.ct-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,.04);padding:4px;border-radius:6px;margin-bottom:14px}
+.ct-tabs button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:8px;border-radius:4px;font:700 15px Rajdhani,sans-serif;letter-spacing:.12em;color:#bfc4cc}
+.ct-tabs button.on{background:#2a2d34;color:#fff;box-shadow:inset 0 -2px 0 var(--gold,#ffc23a)}
+.ct-tabs button:focus-visible,.ct-go:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#ctF{display:grid;gap:10px}
+#ctF label{display:grid;gap:5px;font:600 13px Rubik,sans-serif;color:#dfe2e6}
+#ctF label small{font-weight:400;color:var(--mute)}
+#ctF label[hidden]{display:none}
+#ctF input:not([type=checkbox]){font:500 16px Rubik,sans-serif;color:#eef0f2;background:#1b1e23;border:1px solid #3a3f46;border-radius:4px;padding:10px 11px}
+#ctF input:focus{outline:none;border-color:var(--gold,#ffc23a);box-shadow:0 0 0 2px rgba(255,194,58,.25)}
+#ctF .ck{display:flex;align-items:center;gap:8px;font-weight:500;color:#cfd3da}
+#ctF .ck input{width:17px;height:17px;accent-color:#ffc23a}
+.ct-err{min-height:1.2em;margin:0;font:500 13px Rubik,sans-serif;color:#ff8a8a}
+.ct-go{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:12px;border-radius:4px;font:700 20px Rajdhani,sans-serif;letter-spacing:.14em;color:#1b1406;background:linear-gradient(180deg,#ffd56a,#f0a81e)}
+.ct-go:disabled{cursor:default;filter:saturate(.4) brightness(.75)}
+.ct-nota{margin:14px 0 0;font:400 12.5px/1.45 Rubik,sans-serif;color:var(--mute)}
+/* contador de propostas na aba TROCAS */
+.cx-tabs button[data-n]:not([data-n=""])::after{content:attr(data-n);display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#ffc23a;color:#1b1406;font:700 12px Rubik,sans-serif;letter-spacing:0;vertical-align:1px}
+/* ---------- MERCADO / TROCAS ---------- */
+.mk{font:500 14px Rubik,sans-serif;color:#dfe2e6}
+.mk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.mk-mo{display:flex;flex-direction:column;gap:1px;padding:6px 12px;border-radius:4px;background:rgba(255,194,58,.08);box-shadow:inset 0 0 0 1px rgba(255,194,58,.25);margin-right:auto}
+.mk-mo small{font:600 10px Rubik,sans-serif;letter-spacing:.14em;color:#c9b27a}
+.mk-mo .moeda{font-size:22px}
+.mk-mo .moeda::before{width:16px;height:16px}
+.mk-tt{font:700 20px Rajdhani,sans-serif;letter-spacing:.12em;margin-right:auto}
+.mk-seg{display:flex;gap:4px;background:rgba(255,255,255,.04);padding:4px;border-radius:6px}
+.mk-seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:7px 12px;border-radius:4px;font:700 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#bfc4cc}
+.mk-seg button.on{background:#2a2d34;color:#fff;box-shadow:inset 0 -2px 0 var(--gold,#ffc23a)}
+.mk-bt{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 14px;border-radius:4px;font:700 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#1b1406;background:linear-gradient(180deg,#ffd56a,#f0a81e);white-space:nowrap}
+.mk-bt:hover{filter:brightness(1.08)}
+.mk-bt.ghost{background:transparent;color:#d6d9de;box-shadow:inset 0 0 0 1px #555a62}
+.mk-bt.arm{background:linear-gradient(180deg,#5ee08f,#22a55a);color:#06180c}
+.mk-bt.ghost.arm{background:#5a1d20;color:#fff;box-shadow:inset 0 0 0 1px #c0392b}
+.mk-bt:disabled{cursor:default;filter:saturate(.3) brightness(.7)}
+.mk-seg button:focus-visible,.mk-bt:focus-visible,.mk-chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mk-fil{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:12px}
+.mk input,.mk select{font:500 14px Rubik,sans-serif;color:#eef0f2;background:#1b1e23;border:1px solid #3a3f46;border-radius:4px;padding:8px 10px;min-width:0}
+.mk input:focus,.mk select:focus{outline:none;border-color:var(--gold,#ffc23a)}
+.mk input.bad{border-color:#ff5a5a;animation:cxnope .4s}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
+.mk-it{display:flex;flex-direction:column;border-radius:6px;overflow:hidden;background:#15171c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.mk-it .cx-card{flex:none;height:150px;border-radius:6px 6px 0 0}
+.mk-it.meu{box-shadow:inset 0 0 0 1px rgba(255,194,58,.4)}
+.mk-ft{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:8px}
+.mk-ft.mk-sell{flex-direction:row;align-items:center}
+.mk-pr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.mk-pr .moeda{font-size:19px;flex:none}
+.mk-pr small{font:400 11.5px Rubik,sans-serif;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-sell input{width:0;flex:1;padding:7px 8px}
+.mk-h{margin:20px 0 8px;font:700 16px Rajdhani,sans-serif;letter-spacing:.16em;color:#c9cdd4;text-transform:uppercase}
+.mk-msg{margin:8px 0;color:var(--mute)}
+.mk-dica{margin:0 0 12px;font-size:13px;color:var(--mute)}
+.mk-err{min-height:1.2em;margin:6px 0;font-size:13px;color:#ff8a8a}
+.mk-vazio{display:grid;justify-items:center;gap:12px;padding:40px 16px;text-align:center}
+.mk-vazio p{margin:0;max-width:520px;color:#cfd3da}
+.mk-vazio .small{color:var(--mute)}
+/* chip pequeno de item (trocas) */
+.mk-chip{--tc:#9aabbd;display:flex;align-items:center;gap:7px;padding:4px 9px 4px 4px;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 22%,#1a1c21),#1a1c21);box-shadow:inset 3px 0 0 var(--tc);font:600 12.5px Rubik,sans-serif;color:#e8eaed;user-select:none}
+.mk-chip img{width:46px;height:30px;object-fit:contain;flex:none}
+.mk-chip img:not([src]),.cx-card img:not([src]){visibility:hidden}
+.mk-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-pick .mk-chip{cursor:pointer;transition:transform .1s}
+.tr-pick .mk-chip:hover{transform:translateY(-1px)}
+.tr-pick .mk-chip.on{box-shadow:inset 3px 0 0 var(--tc),inset 0 0 0 2px #4ade80;background:linear-gradient(90deg,color-mix(in srgb,#4ade80 20%,#1a1c21),#1a1c21)}
+.tr-pick .mk-chip.off{cursor:not-allowed;opacity:.4}
+/* propostas */
+.tr-row{padding:12px;margin-bottom:10px;border-radius:6px;background:#15171c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.tr-row.est-aberta{box-shadow:inset 0 0 0 1px rgba(255,194,58,.35)}
+.tr-row:not(.est-aberta){opacity:.7}
+.tr-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#cfd3da}
+.tr-hd b{color:#fff}
+.tr-est{margin-left:auto;font:700 12px Rajdhani,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:3px;background:rgba(255,255,255,.08)}
+.est-aberta .tr-est{background:#ffc23a;color:#1b1406}
+.est-aceita .tr-est{background:#22a55a;color:#fff}
+.tr-cols{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start}
+.tr-seta{align-self:center;font-style:normal;font-size:22px;color:#ffc23a}
+.tr-lado h5,.tr-pk h5{margin:0 0 6px;font:700 13px Rajdhani,sans-serif;letter-spacing:.16em;color:#9aa0a8}
+.tr-itens{display:flex;flex-wrap:wrap;gap:6px}
+.tr-itens em{color:var(--mute);font-size:13px}
+.tr-mo{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:5px;background:rgba(255,194,58,.08)}
+.tr-act{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.tr-busca{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.tr-novo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.tr-pk{padding:10px;border-radius:6px;background:#15171c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.tr-pick{display:flex;flex-wrap:wrap;gap:6px;max-height:300px;overflow:auto;padding:2px}
+.tr-pk .tr-mo{display:flex;margin-top:10px;font:600 13px Rubik,sans-serif;color:#dfe2e6}
+.tr-pk .tr-mo input{width:110px;padding:6px 8px}
+.tr-pk .tr-mo small{color:var(--mute);font-weight:400}
+@media (max-width:760px){.mk-fil{grid-template-columns:1fr 1fr}.mk-fil input{grid-column:1/-1}.tr-novo{grid-template-columns:1fr}.tr-cols{grid-template-columns:1fr}.tr-seta{transform:rotate(90deg);justify-self:center}}

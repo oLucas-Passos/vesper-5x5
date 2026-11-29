@@ -50,13 +50,19 @@ function cardEl(it,cls){const d=document.createElement('div');d.className='cx-ca
 const PADW=[];
 const padraoArma=w=>PADW[w]||(PADW[w]={id:'w'+w+'-padrao',tipo:'skin',w,n:NOME_ARMA[w],s:'Padrão',t:'c',p:null});
 /* ---------- abrir / fechar / abas ---------- */
-function cxBadge(){const n=INV.cx;setText($('cxBadge'),TESTE?'∞':String(n));$('cxBtn').classList.toggle('tem',n>0);setText($('cxN'),TESTE?'MODO TESTE · caixas infinitas':n===1?'1 caixa para abrir':n+' caixas para abrir');
- if(!CXS.spin){setText($('cxGo'),n>0?'ABRIR CAIXA':'SEM CAIXAS');setText($('cxHint'),TESTE?'Modo teste: abra quantas quiser. Para o jogo de verdade, tire o ?teste do link.':n>0?'Cada partida vencida dá mais uma caixa.':'Vença uma partida para ganhar uma caixa.');}}
+function cxBadge(){const n=caixasPossiveis(),mo=INV.mo|0;setText($('cxBadge'),TESTE?'∞':String(n));$('cxBtn').classList.toggle('tem',n>0);
+ setText($('cxN'),TESTE?'MODO TESTE · caixas infinitas':(INV.cx?INV.cx+(INV.cx===1?' caixa grátis · ':' caixas grátis · '):'')+mo+(mo===1?' moeda':' moedas')+' · caixa: '+PRECO_CAIXA);
+ const tb=document.querySelector('.cx-tabs [data-tab="tr"]');if(tb)tb.dataset.n=CONTA.on&&CONTA.trocas?String(CONTA.trocas):'';
+ if(!CXS.spin&&!CXS.prep){setText($('cxGo'),TESTE?'ABRIR CAIXA':n<=0?'FALTAM '+(PRECO_CAIXA-mo)+' MOEDAS':INV.cx>0?'ABRIR CAIXA (GRÁTIS)':'ABRIR CAIXA · '+PRECO_CAIXA+' MOEDAS');
+  setText($('cxHint'),TESTE?'Modo teste: abra quantas quiser. Para o jogo de verdade, tire o ?teste do link.':'Cada partida vencida dá '+MOEDAS_VITORIA+' moedas.'+(INV.online?' Venda e troque itens nas abas MERCADO e TROCAS.':temServidor()?' Entre numa conta para vender e trocar itens.':''));}}
+/* algo mudou no inventário (login, compra, venda, troca): redesenha a aba aberta */
+function cxRefresh(){if(!CXS.open||CXS.spin||CXS.prep)return;if(CXS.tab==='inv'&&$('cxWin').hidden)renderInv();
+ if(CXS.tab==='mk'&&$('mk').dataset.on!==(CONTA.on?'1':'0'))renderMercado();if(CXS.tab==='tr'&&$('trc').dataset.on!==(CONTA.on?'1':'0'))renderTrocas();}
 function cxGanhou(){$('cxBtn').classList.add('novo');setTimeout(()=>$('cxBtn').classList.remove('novo'),6000);}
 function cxAbrir(tab){audioInit();$('cx').hidden=false;CXS.open=true;cxBadge();cxTab(tab||'abrir');if(!$('cxTrack').children.length)cxVitrine();for(const it of ITENS)thumbReq(it);}
 function cxFechar(){if(CXS.spin)return;revStop();$('cx').hidden=true;CXS.open=false;}
 function cxTab(t){if(CXS.spin)return;CXS.tab=t;for(const b of document.querySelectorAll('.cx-tabs button'))b.classList.toggle('on',b.dataset.tab===t);
- for(const k of['abrir','inv','ch'])$('cxP-'+k).hidden=k!==t;if(t==='inv')renderInv();if(t==='ch')renderCh();if(t==='abrir')renderOdds();}
+ for(const k of['abrir','inv','mk','tr','ch'])$('cxP-'+k).hidden=k!==t;if(t==='inv')renderInv();if(t==='ch')renderCh();if(t==='abrir')renderOdds();if(t==='mk')renderMercado();if(t==='tr')renderTrocas();}
 /* vitrine parada antes de girar, com o Mítico bem no meio */
 function cxVitrine(){const tr=$('cxTrack'),L=[];for(let i=0;i<15;i++)L.push(sortearItem(Math.random()*100));L[7]=ITENS.find(i=>i.t==='m');L[4]=ITENS.filter(i=>i.t==='f')[Math.floor(Math.random()*9)];
  tr.replaceChildren(...L.map(it=>cardEl(it)));const c=tr.children[7];tr.style.transform='translate3d('+($('cxReel').clientWidth/2-c.offsetLeft-c.offsetWidth/2)+'px,0,0)';}
@@ -66,11 +72,14 @@ function renderOdds(){const box=$('cxOdds');if(box.children.length)return;for(co
 const NCARD=64;
 const tick=()=>{tone(1650+Math.random()*450,.03,.055,'square');nz(5200,.02,.04,'highpass');};
 async function abrirCaixa(){if(CXS.spin||CXS.prep)return;const go=$('cxGo');
- if(INV.cx<=0){go.classList.remove('nope');void go.offsetWidth;go.classList.add('nope');tone(180,.18,.08,'sawtooth');return;}
- audioInit();revStop();if(TESTE)INV.cx=99;else INV.cx--;const win=sortearItem();addItem(win.id);CXS.last=win;cxBadge();
+ const nope=()=>{go.classList.remove('nope');void go.offsetWidth;go.classList.add('nope');tone(180,.18,.08,'sawtooth');};
+ if(caixasPossiveis()<=0){nope();return;}
+ audioInit();revStop();CXS.prep=true;go.disabled=true;setText(go,'SORTEANDO…');let win;
+ try{win=await pegarCaixa();}catch(e){CXS.prep=false;go.disabled=false;cxBadge();setText($('cxHint'),e.message);nope();return;}   // na conta, o sorteio é feito no servidor
+ CXS.last=win;
  const WI=50+Math.floor(Math.random()*7),L=[];for(let i=0;i<NCARD;i++)L.push(sortearItem(Math.random()*100));L[WI]=win;
  if(win.t!=='f'&&win.t!=='m'&&Math.random()<.6){const kn=ITENS.filter(x=>x.t==='f');L[WI+(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*3))]=kn[Math.floor(Math.random()*kn.length)];}
- CXS.prep=true;go.disabled=true;const falta=[...new Set(L)].filter(it=>!THB.has(it.id));if(falta.length){setText(go,'PREPARANDO…');for(const it of falta){try{thumbNow(it);}catch(e){THB.set(it.id,'');}await new Promise(r=>setTimeout(r,0));}}CXS.prep=false;
+ const falta=[...new Set(L)].filter(it=>!THB.has(it.id));if(falta.length){setText(go,'PREPARANDO…');for(const it of falta){try{thumbNow(it);}catch(e){THB.set(it.id,'');}await new Promise(r=>setTimeout(r,0));}}CXS.prep=false;
  const tr=$('cxTrack');tr.replaceChildren(...L.map(it=>cardEl(it)));tr.style.transform='translate3d(0,0,0)';
  const cs=tr.children,c0=cs[0].offsetLeft,step=cs[1].offsetLeft-c0,cw=cs[0].offsetWidth,mid=$('cxReel').clientWidth/2,end=mid-(cs[WI].offsetLeft+cw*(.1+Math.random()*.8));
  CXS.spin=true;$('cx').classList.add('spin');go.disabled=true;setText(go,'BOA SORTE…');setText($('cxHint'),'');nz(700,.5,.08,'bandpass');
@@ -78,12 +87,12 @@ async function abrirCaixa(){if(CXS.spin||CXS.prep)return;const go=$('cxGo');
  (function f(){const t=Math.min(1,(performance.now()-t0)/T),x=end*(1-Math.pow(1-t,2.3));tr.style.transform='translate3d('+x.toFixed(1)+'px,0,0)';
   const i=Math.floor((mid-x-c0)/step);if(i!==li){li=i;tick();}if(t<1)requestAnimationFrame(f);else fimGiro(cs[WI],win);})();}
 function fimGiro(card,it){card.classList.add('won');tone(it.t==='f'||it.t==='m'?1320:990,.2,.09,'triangle');
- setTimeout(()=>{CXS.spin=false;$('cx').classList.remove('spin');$('cxGo').disabled=false;cxBadge();mostrarItem(it);},750);}
+ setTimeout(()=>{CXS.spin=false;$('cx').classList.remove('spin');$('cxGo').disabled=false;caixaTerminou();cxBadge();mostrarItem(it);},750);}
 /* ---------- revelação ---------- */
 function mostrarItem(it){const W=$('cxWin');W.className='cx-win t-'+it.t;W.style.setProperty('--tc',RAR[it.t].cor);W.hidden=false;
  setText($('cxWt'),RAR[it.t].n.toUpperCase());const h=$('cxWn');h.textContent='';const sp=document.createElement('span');sp.textContent=(it.tipo==='faca'?'★ ':'')+it.n+' | ';h.append(sp,it.s);
  setText($('cxWs'),'Chance de sair: '+pct(it.ch)+' · você tem '+(INV.it[it.id]|0));
- const eq=$('cxEq'),ja=equipado(it);eq.disabled=ja;eq.textContent=ja?'EQUIPADO ✓':'EQUIPAR';$('cxMore').hidden=INV.cx<=0;setText($('cxMore'),TESTE?'ABRIR OUTRA':'ABRIR OUTRA ('+INV.cx+')');
+ const eq=$('cxEq'),ja=equipado(it);eq.disabled=ja;eq.textContent=ja?'EQUIPADO ✓':'EQUIPAR';$('cxMore').hidden=caixasPossiveis()<=0;setText($('cxMore'),TESTE?'ABRIR OUTRA':INV.cx>0?'ABRIR OUTRA (GRÁTIS)':'ABRIR OUTRA · '+PRECO_CAIXA+' MOEDAS');
  revStart(it);if(it.t==='l'||it.t==='f'||it.t==='m')confete(RAR[it.t].cor,it.t==='m'?280:it.t==='f'?200:120);fanfarra(it.t);}
 function revStart(it){const P=prv();if(P.fail)return;const cvs=$('cxPrev');P.r.setSize(cvs.width,cvs.height,false);P.mode='r';
  const h=prvHolder(it);P.sc.add(h);fitCam(h,cvs.width/cvs.height,h.userData.knife?.92:1.14,h.userData.knife);CXS.rv={h,t0:performance.now()/1000,ctx:cvs.getContext('2d'),knife:h.userData.knife};cancelAnimationFrame(CXS.raf);revLoop();}
@@ -100,7 +109,7 @@ function confete(cor,n){const c=$('cxFx'),g=c.getContext('2d');c.width=innerWidt
   if(t<3.5)requestAnimationFrame(f);else g.clearRect(0,0,c.width,c.height);})();}
 /* ---------- inventário ---------- */
 function renderInv(){const box=$('cxInv');box.replaceChildren();let tot=0;for(const k in INV.it)tot+=INV.it[k];
- const top=document.createElement('p');top.className='cx-invtop';top.textContent=tot?'Clique num item seu para equipar. '+tot+(tot===1?' item ganho.':' itens ganhos.'):'Você ainda não ganhou nada: abra uma caixa! Os itens apagados são os que ainda podem sair.';box.append(top);
+ const top=document.createElement('p');top.className='cx-invtop';top.textContent=(tot?'Clique num item seu para equipar. '+tot+(tot===1?' item.':' itens.'):'Você ainda não ganhou nada: abra uma caixa! Os itens apagados são os que ainda podem sair.')+(INV.online?' Inventário da conta '+CONTA.nome+' (fica salvo no servidor).':TESTE?'':' Sem conta: este inventário fica só neste navegador.');box.append(top);
  const sec=(title,its)=>{const h=document.createElement('h4');h.textContent=title;const g=document.createElement('div');g.className='cx-grid';for(const it of its)g.append(invTile(it));box.append(h,g);};
  sec('Facas',[FACA_PADRAO,...ITENS.filter(i=>i.tipo==='faca')]);for(let w=0;w<NGUN;w++)sec(NOME_ARMA[w],[padraoArma(w),...ITENS.filter(i=>i.tipo==='skin'&&i.w===w)]);}
 function invTile(it){const own=it.tipo==='skin'&&!it.p||temItem(it.id),eq=equipado(it),d=cardEl(it,(own?'':'lock')+(eq?' eq':''));
@@ -113,7 +122,7 @@ function invTile(it){const own=it.tipo==='skin'&&!it.p||temItem(it.id),eq=equipa
  return d;}
 /* ---------- chances ---------- */
 function renderCh(){const box=$('cxCh');box.replaceChildren();const p=document.createElement('p');p.className='cx-invtop';
- p.textContent='O sorteio é feito antes da roleta girar, com o gerador aleatório seguro do navegador. Cada raridade divide a chance igualmente entre os seus itens.';box.append(p);
+ p.textContent=(INV.online?'Com conta, o sorteio é feito no servidor do jogo antes da roleta girar (ninguém consegue escolher o item).':'O sorteio é feito antes da roleta girar, com o gerador aleatório seguro do navegador.')+' Cada raridade divide a chance igualmente entre os seus itens.';box.append(p);
  for(const t of[...RORD].reverse()){const its=ITENS.filter(i=>i.t===t);if(!its.length)continue;const s=document.createElement('section');s.className='cx-tier t-'+t;s.style.setProperty('--tc',RAR[t].cor);
   s.innerHTML='<header><b></b><span></span></header><div class="cx-chl"></div>';s.querySelector('b').textContent=RAR[t].n;
   s.querySelector('span').textContent=pct(CHANCE_DA_RARIDADE[t])+' no total'+(its.length>1?' · '+pct(its[0].ch)+' cada item':' · 1 em '+Math.round(100/its[0].ch));

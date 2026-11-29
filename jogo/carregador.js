@@ -79,8 +79,11 @@ const JOGO=[
  "jogo/multiplayer/espectador.js",
  "jogo/interface/hud-da-partida.js",
  "jogo/multiplayer/entrar-na-partida.js",
+ "jogo/conta/servidor.js",
+ "jogo/conta/contas.js",
  "jogo/itens/inventario.js",
  "jogo/itens/roleta/roleta.js",
+ "jogo/itens/mercado/mercado.js",
  "jogo/laco-principal.js"
 ];
 const v='?v='+(document.documentElement.dataset.versao||'1');
