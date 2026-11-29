@@ -20,7 +20,7 @@ function applyGfx(){const G=GFX;resize();
  for(const m of MAP.meshes)if(m.userData.det)m.visible=G.det>0;
  const far=[120,240,700][G.dist];cam.far=far;cam.updateProjectionMatrix();scene.fog.near=[16,40,70][G.dist];scene.fog.far=[105,215,320][G.dist];MAP.sky.scale.setScalar(Math.min(1,far*.88/520));
  if(G.light===0)MAP.bake();
- const sw=(o,isMap,keep)=>{if(!o.isMesh)return;const m0=o.userData.m0||(o.userData.m0=o.material);if(!m0||Array.isArray(m0)||!m0.isMeshStandardMaterial)return;let L=G.light;if(L===0&&!isMap)L=1;const nm=matVar(m0,L,keep?Math.max(1,G.tex):G.tex,isMap&&L===0);if(o.material!==nm)o.material=nm;};
+ const sw=(o,isMap,keep)=>{if(!o.isMesh)return;if(o.userData.pbr){o.material=o.userData.m0;return;}const m0=o.userData.m0||(o.userData.m0=o.material);if(!m0||Array.isArray(m0)||!m0.isMeshStandardMaterial)return;let L=G.light;if(L===0&&!isMap)L=1;const nm=matVar(m0,L,keep?Math.max(1,G.tex):G.tex,isMap&&L===0);if(o.material!==nm)o.material=nm;};
  for(const m of MAP.meshes)sw(m,true);scene.traverse(o=>{if(!(o.userData&&o.userData.isMap))sw(o,false);});vScene.traverse(o=>sw(o,false,true));
  const all=new Set();scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))all.add(o.material);});vScene.traverse(o=>{if(o.material&&!Array.isArray(o.material))all.add(o.material);});for(const m of all)m.needsUpdate=true;
  renderer.shadowMap.needsUpdate=true;gfxApplied=true;if(lastChars!==null&&lastChars!==GFX.chars&&typeof rebuildAvatars==='function')rebuildAvatars();lastChars=GFX.chars;if(typeof scopeRT!=='undefined'){const r=G.rs<.7?256:512;if(scopeRT.width!==r)scopeRT.setSize(r,r);}}
