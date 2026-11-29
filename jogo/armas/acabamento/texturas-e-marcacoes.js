@@ -104,6 +104,8 @@ function graspW(w){if(!SK.ok||w.gDone||!SK.arms[0].tips)return;w.gDone=true;
   const T=A.th,pre=new THREE.Matrix4().compose(T[0].b.position,T[0].b.quaternion,ONE3),th=graspChain([T[1],T[2]],A.ttip,cs,[-.25,-.15],[1.1,1.1],pre),t=w[s+'t'].slice();t[3]=th[0];t[4]=th[1];w[s+'t']=t;}}
 function poseW(){if(SK.ok&&CW){graspW(CW);poseSK(SK.arms[0],CW.rc,CW.rt);poseSK(SK.arms[1],CW.lc,CW.lt);}}
 const WL=$('wl'),WN=$('wn');let wlT=0;
+/* armas longas um pouco mais altas na tela: a mão do gatilho aparece inteira (antes só o dedo aparecia na borda) */
+for(let i=3;i<WEAP.length;i++){WEAP[i].hip.y+=.017;WEAP[i].hip.x+=.008;}
 WL.innerHTML=WEAP.map((w,i)=>'<div><b>'+(i<9?i+1:i===9?'0':'−')+'</b>'+w.name+'</div>').join('');
 function equip(i){if(CW){CW.ammo=pl.ammo;CW.res=pl.res;}lastW=cwi;cwi=i;CW=WEAP[i];for(const w of WEAP)w.g.visible=w===CW;
  mag=CW.mag;MUZ.copy(CW.muz);PORT.copy(CW.port);HIP=CW.hip;ADSP=CW.ads;L0P=CW.lp;L0Q=CW.lq;LGRAB=CW.lgrab;reticle=CW.ret;

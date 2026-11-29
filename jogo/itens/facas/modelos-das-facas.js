@@ -103,7 +103,8 @@ const KMODEL={
   for(const q of K.pinos)P.push(KPART(cylXg(.0026,.0182),'acc',0,q[1],q[0]));
   P.push(KPART(cylXg(.0021,.0186),'red',0,K.ponto[1],K.ponto[0]));
   P.push(KPART(rb(.0009,.05,.0028,.0004),'inlay',-.0091,-.06,-.003),KPART(rb(.0009,.05,.0028,.0004),'inlay',.0091,-.06,-.003));
-  const g=gripFrom(K.cabo,-.056);return{parts:P,grip:{mode:'claw',c:[-.056,g.z],r:g.r,ring:anelCentro(K.anelFuro)}};},
+  const rc=anelCentro(K.anelFuro),gy=rc[0]-.034,g=gripFrom(K.cabo,gy);   // mão logo abaixo do anel: o indicador entra no anel
+  return{parts:P,grip:{mode:'claw',c:[gy,g.z],r:g.r,ring:rc}};},
  talon(){const b=curvedB([[.011,-.10],[.017,-.13],[.014,-.162],[0,-.19],[-.026,-.208],[-.058,-.215],[-.090,-.208],[-.116,-.192],[-.134,-.172]],
    [[-.012,-.10],[-.013,-.12],[-.019,-.138],[-.032,-.153],[-.053,-.163],[-.080,-.168],[-.104,-.170],[-.122,-.171],[-.134,-.172]],.006,.42);
   const cab=sideExt(smoothPts([[.007,.005],[.012,-.006],[.0125,-.04],[.013,-.075],[.0145,-.094],[.0175,-.104],[.012,-.113],[0,-.115],[-.012,-.112],
