@@ -143,7 +143,7 @@ function solveSK(A){const{S,E,H}=A,hr=A.hd.root;
  const W=hr.localToWorld(k_a.copy(KP)).sub(k_b.copy(A.k).applyQuaternion(Qh));
  const Sp=S.getWorldPosition(k_c),dv=k_d.copy(W).sub(Sp);let d=dv.length();const dir=dv.divideScalar(d||1);
  d=Math.min(Math.max(d,Math.abs(A.L1-A.L2)+.01),(A.L1+A.L2)*.999);
- const pole=k_e.copy(A.pole).applyQuaternion(vCam.quaternion);pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+ const pole=k_e.copy(A.side>0&&CW&&CW.poleR||A.pole).applyQuaternion(vCam.quaternion);pole.addScaledVector(dir,-pole.dot(dir)).normalize();   // a faca pode ter o próprio cotovelo (CW.poleR)
  const ca=(A.L1*A.L1-A.L2*A.L2+d*d)/(2*d),hh=Math.sqrt(Math.max(0,A.L1*A.L1-ca*ca));
  const Elb=k_f.copy(Sp).addScaledVector(dir,ca).addScaledVector(pole,hh),Wc=k_p.copy(Sp).addScaledVector(dir,d);
  const aD=k_b.copy(Elb).sub(Sp).normalize(),nD=k_a.crossVectors(pole,dir).normalize(),cD=new THREE.Vector3().crossVectors(aD,nD);
@@ -154,7 +154,7 @@ function solveSK(A){const{S,E,H}=A,hr=A.hd.root;
  E.quaternion.copy(qSw.clone().invert().multiply(qEw));
  // torção dividida: metade da rotação do punho em torno do eixo do antebraço vai para o antebraço
  const qh=qEw.clone().invert().multiply(Qh),dq=qh.clone().multiply(A.h0.clone().invert()),t=A.aE,pr=dq.x*t.x+dq.y*t.y+dq.z*t.z;
- const tw=new THREE.Quaternion(t.x*pr,t.y*pr,t.z*pr,dq.w);if(tw.lengthSq()>1e-8){tw.normalize();const half=new THREE.Quaternion().slerp(tw,.5);E.quaternion.multiply(half);qh.premultiply(half.invert());}
+ const tw=new THREE.Quaternion(t.x*pr,t.y*pr,t.z*pr,dq.w);if(tw.lengthSq()>1e-8){tw.normalize();const half=new THREE.Quaternion().slerp(tw,A.side>0&&CW&&CW.twist!=null?CW.twist:.5);E.quaternion.multiply(half);qh.premultiply(half.invert());}
  H.quaternion.copy(qh);S.updateMatrixWorld(true);}
 const kT=new THREE.Vector3();function updateSK(){for(const A of SK.arms){A.S.position.lerp(kT.copy(A.side>0?CW.shR:CW.shL).applyMatrix4(A.pc),.15);solveSK(A);}}
 // texturas via <img> (blob:), permitido pela política da página; ImageBitmapLoader usaria fetch

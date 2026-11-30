@@ -14,7 +14,12 @@ const MEL=[{dur:.55,hit:.17,sw:.13,cd:.45,dmg:34,rep:21,back:90,range:1.9,tr:[.1
    Pegada da karambit como na foto de referência: punho fechado em volta do cabo, indicador passando por dentro do anel (o anel
    aparece em cima do dedo), polegar deitado por cima do indicador, logo atrás do anel, e a lâmina saindo por baixo do mindinho.
    bk = quanto a mão fica atrás do cabo; dy = distância do anel até o centro da mão; rt = polegar fixo (null = polegar se fecha sozinho em volta do cabo, por cima do indicador). */
-const KGRIP={saber:{c:V(0,-.03,.03),b:V(-.72,.45,-.55),z:V(.1,.9,.42),yw:.95},claw:{c:V(0,.02,.0),x:V(.1,-.95,-.1),z:V(.5,-.1,-.86),yw:0,bk:.073,dy:.041,rt:null}};
+/* Pegada da borboleta (saber): como faca de combate em FPS. Cabo inteiro dentro da palma, os quatro dedos fechados em volta dele
+   (o contato é calculado com a largura real do cabo), indicador logo abaixo dos pinos, polegar do outro lado apertando o cabo,
+   pulso alinhado com o antebraço (só ~20° de desvio, como num soco) e lâmina saindo por cima do indicador, apontando para a frente.
+   b/z = eixos da mão; yw = inclinação do cabo na palma; bk = profundidade da mão; dy = mão um pouco abaixo dos pinos;
+   rt = polegar; pole = para onde o cotovelo aponta; twist = quanto do giro do pulso vai para o antebraço (evita a luva furar a manga). */
+const KGRIP={saber:{c:V(0,-.03,.03),b:V(-.621,.545,-.563),z:V(.78,.33,-.53),yw:.6,bk:.065,dy:-.026,rt:[.6,-.6,0,.25,.2],pole:V(.8,.4,.4),twist:.3},claw:{c:V(0,.02,.0),x:V(.1,-.95,-.1),z:V(.5,-.1,-.86),yw:0,bk:.073,dy:.041,rt:null}};
 const FACA={it:FACA_PADRAO,piv:null,mdl:null,mode:'saber',KX:V(1,0,0),KY:V(0,1,0)};
 const KS={a:-1,k:0,alt:1,cd:0,hit:false,pd:2,draw:false,dt:9,stop:0,kick:0,chk:0,back:false,rd:0,lastHit:-9};
 const swish=v=>{nz(3200,.11,.2*v,'bandpass');nz(1300,.16,.12*v,'bandpass');};
@@ -51,14 +56,20 @@ function trailTick(){const W=MEL[KS.k].tr,on=KS.a>W[0]&&KS.a<W[1]&&FACA.blade;
  for(let i=0;i<TRN;i++){const q=TRQ[Math.min(i,TRQ.length-1)],f=i<TRQ.length?(1-i/TRQ.length):0;trP.set(q[0],i*6);trP.set(q[1],i*6+3);trA[i*2]=.5*f;trA[i*2+1]=.05*f;}
  trG.attributes.position.needsUpdate=true;trG.attributes.a.needsUpdate=true;}
 /* troca o modelo da faca (o item equipado) e refaz a pegada da mão */
+/* forma real do cabo (caixa dos vértices do cabo perto da mão, no espaço da faca): serve para os dedos se fecharem em volta do cabo de verdade */
+function caboForma(K,gy){const b=new THREE.Box3(),v=new THREE.Vector3();K.g.updateMatrixWorld(true);const inv=K.g.matrixWorld.clone().invert();
+ K.g.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,m=inv.clone().multiply(o.matrixWorld);for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);if(v.y<-.008&&Math.abs(v.y-gy)<.05)b.expandByPoint(v);}});return b;}
 function setKnife(id){const i0=ITEM.get(id),it=i0&&i0.tipo==='faca'?i0:FACA_PADRAO;FACA.it=it;if(FACA.mdl)FACA.piv.remove(FACA.mdl);
- const K=buildKnifeModel(it),P=knifePose(K.grip),cK=V(0,K.grip.c[0],K.grip.c[1]),org=P.c.clone().sub(cK.applyQuaternion(P.Q));
+ const K=buildKnifeModel(it),P=knifePose(K.grip),cK=V(0,K.grip.c[0]+(K.grip.mode==='saber'&&KGRIP.saber.dy||0),K.grip.c[1]),org=P.c.clone().sub(cK.applyQuaternion(P.Q));
  const pv=K.grip.mode==='claw'?org.clone().add(V(0,K.grip.ring[0],K.grip.ring[1]).applyQuaternion(P.Q)):P.c.clone();
  FACA.mode=K.grip.mode;FACA.grp=K.grp;FACA.KX=P.KX;FACA.KY=P.KY;FACA.piv.position.copy(pv);FACA.piv.quaternion.identity();K.g.quaternion.copy(P.Q);K.g.position.copy(org).sub(pv);FACA.piv.add(K.g);FACA.mdl=K.g;
  K.g.traverse(o=>{if(!o.isMesh)return;const c=brilho(o.userData.m0||o.material);o.material=c;o.userData.m0=c;o.userData.pbr=true;});
  {let best=null,bd=-1;K.g.traverse(o=>{if(o.isMesh&&o.userData.krole==='blade'){const pa=o.geometry.attributes.position;if(pa.count>bd){bd=pa.count;best=o;}}});
   FACA.blade=best;if(best){const pa=best.geometry.attributes.position;let td=-1;const t=new THREE.Vector3();for(let i=0;i<pa.count;i++){t.fromBufferAttribute(pa,i);const d=t.lengthSq();if(d>td){td=d;FACA.tip=t.clone();}}best.geometry.computeBoundingBox();FACA.mid=best.geometry.boundingBox.getCenter(new THREE.Vector3()).lerp(FACA.tip,.15);}}
- KNW.rp=P.rp;KNW.rq=P.rq;KNW.rcyl=P.rcyl;KNW.rc=mcurl(.02,false,.5,.06);KNW.tfix=K.grip.mode==='claw'&&!!KGRIP.claw.rt;KNW.rt=KNW.tfix?KGRIP.claw.rt.slice():(K.grip.mode==='claw'&&KGRIP.claw.rt0||[.25,.55,0,.25,.2]).slice();KNW.gDone=false;
+ KNW.rp=P.rp;KNW.rq=P.rq;KNW.rcyl=P.rcyl;
+ if(K.grip.mode==='saber'){const gy=K.grip.c[0]+(KGRIP.saber.dy||0),bx=caboForma(K,gy);   // cabo largo: dois cilindros lado a lado (forma de "estádio") com a espessura e a largura reais
+  if(!bx.isEmpty()){const hx=(bx.max.x-bx.min.x)/2,hz=(bx.max.z-bx.min.z)/2,xc=(bx.max.x+bx.min.x)/2,zc=(bx.max.z+bx.min.z)/2,r=Math.min(hx,hz)+.0008,off=Math.abs(hz-hx),
+   mk=(x,z)=>({p:org.clone().add(V(x,gy,z).applyQuaternion(P.Q)),d:P.KY.clone(),r});KNW.rcyl=hz>=hx?[mk(xc,zc-off),mk(xc,zc+off)]:[mk(xc-off,zc),mk(xc+off,zc)];}}KNW.rc=mcurl(.02,false,.5,.06);KNW.kmin=K.grip.mode==='claw'?[.85,1.05,.7]:null;const GG=KGRIP[K.grip.mode]||KGRIP.saber;KNW.poleR=GG.pole?GG.pole.clone().normalize():null;KNW.twist=GG.twist!=null?GG.twist:null;KNW.tfix=K.grip.mode==='claw'&&!!KGRIP.claw.rt;KNW.rt=KNW.tfix?KGRIP.claw.rt.slice():(K.grip.mode==='claw'?KGRIP.claw.rt0||[.25,.55,0,.25,.2]:GG.rt||[.25,.55,0,.25,.2]).slice();KNW.gDone=false;
  KNW.label=(NOME_FACA[it.kt]+(it.id==='k-padrao'?'':' · '+it.s)).toUpperCase();if(CW===KNW){poseW();WN.textContent=KNW.label;}}
 setKnife('k-padrao');
 WL.innerHTML=WEAP.map((w,i)=>'<div><b>'+(w.melee?'V':i<9?i+1:i===9?'0':'−')+'</b>'+w.name+'</div>').join('');
