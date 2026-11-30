@@ -13,8 +13,8 @@ const MEL=[{dur:.55,hit:.17,sw:.13,cd:.45,dmg:34,rep:21,back:90,range:1.9,tr:[.1
    claw (karambit): x = do indicador para o mindinho (eixo do cabo), z = costas da mão. c = centro do cabo.
    Pegada da karambit como na foto de referência: punho fechado em volta do cabo, indicador passando por dentro do anel (o anel
    aparece em cima do dedo), polegar deitado por cima do indicador, logo atrás do anel, e a lâmina saindo por baixo do mindinho.
-   bk = quanto a mão fica atrás do cabo; dy = distância do anel até o centro da mão; rt = polegar fixo (não se ajusta sozinho). */
-const KGRIP={saber:{c:V(0,-.03,.03),b:V(-.72,.45,-.55),z:V(.1,.9,.42),yw:.95},claw:{c:V(0,.02,.0),x:V(.1,-.95,-.1),z:V(.5,-.1,-.86),yw:0,bk:.073,dy:.041,rt:[-.475,-.65,1.2,1.3,1.025]}};
+   bk = quanto a mão fica atrás do cabo; dy = distância do anel até o centro da mão; rt = polegar fixo (null = polegar se fecha sozinho em volta do cabo, por cima do indicador). */
+const KGRIP={saber:{c:V(0,-.03,.03),b:V(-.72,.45,-.55),z:V(.1,.9,.42),yw:.95},claw:{c:V(0,.02,.0),x:V(.1,-.95,-.1),z:V(.5,-.1,-.86),yw:0,bk:.073,dy:.041,rt:null}};
 const FACA={it:FACA_PADRAO,piv:null,mdl:null,mode:'saber',KX:V(1,0,0),KY:V(0,1,0)};
 const KS={a:-1,k:0,alt:1,cd:0,hit:false,pd:2,draw:false,dt:9,stop:0,kick:0,chk:0,back:false,rd:0,lastHit:-9};
 const swish=v=>{nz(3200,.11,.2*v,'bandpass');nz(1300,.16,.12*v,'bandpass');};
@@ -58,7 +58,7 @@ function setKnife(id){const i0=ITEM.get(id),it=i0&&i0.tipo==='faca'?i0:FACA_PADR
  K.g.traverse(o=>{if(!o.isMesh)return;const c=brilho(o.userData.m0||o.material);o.material=c;o.userData.m0=c;o.userData.pbr=true;});
  {let best=null,bd=-1;K.g.traverse(o=>{if(o.isMesh&&o.userData.krole==='blade'){const pa=o.geometry.attributes.position;if(pa.count>bd){bd=pa.count;best=o;}}});
   FACA.blade=best;if(best){const pa=best.geometry.attributes.position;let td=-1;const t=new THREE.Vector3();for(let i=0;i<pa.count;i++){t.fromBufferAttribute(pa,i);const d=t.lengthSq();if(d>td){td=d;FACA.tip=t.clone();}}best.geometry.computeBoundingBox();FACA.mid=best.geometry.boundingBox.getCenter(new THREE.Vector3()).lerp(FACA.tip,.15);}}
- KNW.rp=P.rp;KNW.rq=P.rq;KNW.rcyl=P.rcyl;KNW.rc=mcurl(.02,false,.5,.06);KNW.tfix=K.grip.mode==='claw';KNW.rt=KNW.tfix?KGRIP.claw.rt.slice():[.25,.55,0,.25,.2];KNW.gDone=false;
+ KNW.rp=P.rp;KNW.rq=P.rq;KNW.rcyl=P.rcyl;KNW.rc=mcurl(.02,false,.5,.06);KNW.tfix=K.grip.mode==='claw'&&!!KGRIP.claw.rt;KNW.rt=KNW.tfix?KGRIP.claw.rt.slice():(K.grip.mode==='claw'&&KGRIP.claw.rt0||[.25,.55,0,.25,.2]).slice();KNW.gDone=false;
  KNW.label=(NOME_FACA[it.kt]+(it.id==='k-padrao'?'':' · '+it.s)).toUpperCase();if(CW===KNW){poseW();WN.textContent=KNW.label;}}
 setKnife('k-padrao');
 WL.innerHTML=WEAP.map((w,i)=>'<div><b>'+(w.melee?'V':i<9?i+1:i===9?'0':'−')+'</b>'+w.name+'</div>').join('');

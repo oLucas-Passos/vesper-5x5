@@ -11,7 +11,7 @@ const INVL=(()=>{const d={v:2,cx:0,mo:0,it:{},eq:{},ult:[],bv:0,lt:0},s=store.ge
  for(const k of Object.keys(o.it))if(!ITEM.has(k))delete o.it[k];return o;})();
 let INV=INVL;   // o que o jogo mostra agora: INVL (sem conta) ou o inventário da conta (montado em invDoServidor)
 const saveInv=()=>{if(INV===INVL)store.set(INVK,INVL);};
-if(TESTE){INVL.cx=99;INVL.bv=1;}
+if(TESTE){INVL.cx=99;INVL.bv=1;for(const it of ITENS)if(!(INVL.it[it.id]>0))INVL.it[it.id]=1;}   // modo teste: todos os itens liberados para testar
 const temItem=id=>id==='k-padrao'||(INV.it[id]|0)>0;
 const caixasPossiveis=()=>TESTE?99:(INV.cx|0)+Math.floor((INV.mo|0)/PRECO_CAIXA);
 function addItem(id){INVL.it[id]=(INVL.it[id]|0)+1;INVL.ult.unshift(id);INVL.ult.length=Math.min(INVL.ult.length,30);saveInv();}
@@ -49,7 +49,7 @@ async function pegarCaixas(n){n=n===10?10:1;
 function caixaTerminou(){if(INV.online){invDoServidor();if(typeof contaUI==='function')contaUI();}else invMudou();}
 aplicarEquip();
 /* boas-vindas (só a primeira vez neste navegador): 50 moedas = 1 caixa. Conta nova ganha as 50 no servidor. */
-if(TESTE)setTimeout(()=>toast('MODO TESTE: caixas infinitas. O que sair aqui não vai para o inventário de verdade.'),2500);
+if(TESTE)setTimeout(()=>toast('MODO TESTE: todos os itens liberados (menu → CAIXAS → INVENTÁRIO) e caixas infinitas. Nada disso vai para o inventário de verdade.'),2500);
 else if(!INVL.bv){INVL.bv=1;INVL.mo+=PRECO_CAIXA;saveInv();setTimeout(()=>{if(!INV.online)toast('Você ganhou '+PRECO_CAIXA+' moedas de boas-vindas: dá 1 caixa! Abra em CAIXAS, no menu.');},3000);}
 /* +10 moedas quando a partida termina e você está do lado vencedor */
 function moedaGanha(n){if(typeof cxBadge==='function')cxBadge();toast('+'+n+' MOEDAS pela vitória! A caixa custa '+PRECO_CAIXA+' (menu → CAIXAS).');if(typeof cxGanhou==='function')cxGanhou();}

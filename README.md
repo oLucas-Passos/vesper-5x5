@@ -103,7 +103,7 @@ recursos/modelos/          braços e personagem (glTF em .json)
 - **Sem conta:** inventário e moedas ficam só no navegador (localStorage `vesper.inv`), sem mercado nem trocas.
 - **Com conta:** menu → ENTRAR / CRIAR CONTA. O **ID de login** é secreto; os outros veem o **nome no jogo** (tem que ser diferente do ID). "Manter conectado" guarda um código de sessão no navegador (90 dias): o jogo entra sozinho. Na janela das caixas: **MERCADO** (comprar e vender por moedas) e **TROCAS** (seus itens + moedas por itens + moedas de outro jogador; ele aceita ou recusa).
 - **Anti-trapaça:** o navegador não mexe nas tabelas; só chama as funções de `servidor/banco-de-dados.sql`, que conferem moedas, donos e itens. Vitória paga 1 vez por partida, no máximo 1 a cada 2 minutos e 40 por dia. Senhas com bcrypt; 8 senhas erradas travam a conta por 10 minutos; no máximo 5 contas novas por conexão por dia.
-- **Modo teste:** coloque `?teste` no fim do link (ex.: `.../vesper-5x5/?teste`). Caixas infinitas e um inventário separado; tirando o `?teste`, volta o inventário de verdade.
+- **Modo teste:** coloque `?teste` no fim do link (ex.: `.../vesper-5x5/?teste`). Caixas infinitas, todos os itens já liberados e um inventário separado; tirando o `?teste`, volta o inventário de verdade.
 - **Faca:** tecla V. Clique = corte rápido (34; o segundo seguido em menos de 1 s tira 21), botão direito = estocada (62). Atrás do inimigo a faca se levanta e o botão direito vira facada de cima para baixo (100). F inspeciona. Ela sempre pode ser usada, mesmo com armas bloqueadas na sala.
 - **Nunca troque o `id` de um item que já existe** no catálogo: é ele que fica salvo no inventário de quem já ganhou.
 
