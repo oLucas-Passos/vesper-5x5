@@ -30,6 +30,8 @@ function fattenFingers(o,B,k){const g=o.geometry,pos=g.attributes.position,si=g.
   if(wf<.25)continue;const S=seg.get(best);v.fromBufferAttribute(pos,i);const t=clamp(v.clone().sub(S.A).dot(S.ax)/S.ax.lengthSq(),-.3,1.3);
   c.copy(S.A).addScaledVector(S.ax,t);v.sub(c).multiplyScalar(1+k*Math.min(1,wf)).add(c);pos.setXYZ(i,v.x,v.y,v.z);}
  pos.needsUpdate=true;g.computeBoundingSphere();}
+/* VISUAL PADRÃO DOS BRAÇOS (estilo jaqueta tática + luva preta): cor da manga e da luva em RGB 0-255. */
+const MANGA_COR=[27,30,36],LUVA_COR=[31,31,34];   // escuras de propósito: o sol do mapa clareia bastante
 /* textura de luva tática (tecido trançado fino + granulado irregular + manchas de uso), repetida pela mão em ladrilhos de ~1/6 do tamanho da mão:
    cor, relevo (normal map) e brilho variando. O tamanho do ladrilho é medido no próprio modelo (UV por unidade de comprimento). */
 function gloveTex(o,B){const g=o.geometry,pos=g.attributes.position,uv=g.attributes.uv,si=g.attributes.skinIndex,sk=o.skeleton,bones=sk.bones;if(!uv)return;
@@ -43,27 +45,59 @@ function gloveTex(o,B){const g=o.geometry,pos=g.attributes.position,uv=g.attribu
   H[y*N+x]=.3*weave+.6*peb+.25*blot;}
  const cA=cv(N),cN=cv(N),cR=cv(N),dA=cA.getContext('2d').createImageData(N,N),dN=cN.getContext('2d').createImageData(N,N),dR=cR.getContext('2d').createImageData(N,N),h=(x,y)=>H[((y+N)%N)*N+((x+N)%N)];
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4,k=h(x,y),nx=(h(x-1,y)-h(x+1,y))*2.2,ny=(h(x,y-1)-h(x,y+1))*2.2,l=1/Math.hypot(nx,ny,1),cvar=.82+.28*k+.06*(vn(x/N*6,y/N*6,6)-.5);
-  dA.data[i]=60*cvar;dA.data[i+1]=58*cvar;dA.data[i+2]=52*cvar;dA.data[i+3]=255;dN.data[i]=(nx*l*.5+.5)*255;dN.data[i+1]=(ny*l*.5+.5)*255;dN.data[i+2]=(l*.5+.5)*255;dN.data[i+3]=255;
-  const r=(.68+.25*(1-k))*255;dR.data[i]=dR.data[i+1]=dR.data[i+2]=r;dR.data[i+3]=255;}
+  dA.data[i]=LUVA_COR[0]*cvar;dA.data[i+1]=LUVA_COR[1]*cvar;dA.data[i+2]=LUVA_COR[2]*cvar;dA.data[i+3]=255;dN.data[i]=(nx*l*.5+.5)*255;dN.data[i+1]=(ny*l*.5+.5)*255;dN.data[i+2]=(l*.5+.5)*255;dN.data[i+3]=255;
+  const r=(.62+.24*(1-k))*255;dR.data[i]=dR.data[i+1]=dR.data[i+2]=r;dR.data[i+3]=255;}
  cA.getContext('2d').putImageData(dA,0,0);cN.getContext('2d').putImageData(dN,0,0);cR.getContext('2d').putImageData(dR,0,0);
  const tx=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=ANISO;if(srgb)t.encoding=THREE.sRGBEncoding;return t;};
- const m=o.material;m.map=tx(cA,true);m.color.set('#ffffff');m.normalMap=tx(cN);m.normalScale.set(1,1);m.roughnessMap=tx(cR);m.roughness=1;m.metalness=0;m.needsUpdate=true;}
-function tightenCuffs(o,B,fn){const g=o.geometry,pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,sk=o.skeleton,bones=sk.bones,G4=['getX','getY','getZ','getW'];
+ const m=o.material;m.map=tx(cA,true);m.color.set('#ffffff');m.normalMap=tx(cN);m.normalScale.set(1,1);m.roughnessMap=tx(cR);m.roughness=1;m.metalness=0;m.envMapIntensity=.55;m.needsUpdate=true;}
+/* dobras de tecido na manga do antebraço: o relevo é desenhado direto no normal map, nos pedaços da textura que caem no antebraço,
+   seguindo o eixo do braço (anéis franzidos, mais apertados perto do punho, com algumas dobras na diagonal). */
+function sleeveFolds(o,B){const g=o.geometry,pos=g.attributes.position,uv=g.attributes.uv,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,sk=o.skeleton,bones=sk.bones,G4=['getX','getY','getZ','getW'],m=o.material;
+ if(!uv||!m.normalMap||!m.normalMap.image||!g.index)return;const SS=THREE.MathUtils.smoothstep;
+ const bp=i=>new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).applyMatrix4(o.bindMatrixInverse);
+ const AR=[['RightForeArm','RightHand'],['LeftForeArm','LeftHand']].map(([f,h])=>{const fi=bones.indexOf(B[f]),hi=bones.indexOf(B[h]),E=bp(fi),ax=bp(hi).sub(E),a=ax.clone().normalize(),u=new THREE.Vector3(0,1,0);
+  u.addScaledVector(a,-u.dot(a));if(u.lengthSq()<1e-4)u.set(1,0,0).addScaledVector(a,-a.x);u.normalize();return{fi,hi,E,ax,u,w:a.clone().cross(u)};});
+ const N=pos.count,T=new Float32Array(N).fill(NaN),C=new Float32Array(N),Sn=new Float32Array(N),v=new THREE.Vector3();
+ for(let i=0;i<N;i++){let best=-1,bw=0;for(let k=0;k<4;k++){const ww=sw[G4[k]](i);if(ww>bw){bw=ww;best=si[G4[k]](i);}}
+  for(const A of AR){if(best!==A.fi&&best!==A.hi)continue;v.fromBufferAttribute(pos,i).sub(A.E);const t=v.dot(A.ax)/A.ax.lengthSq();if(t<-.15||t>1.1)continue;
+   v.addScaledVector(A.ax,-t);const th=Math.atan2(v.dot(A.w),v.dot(A.u));T[i]=t;C[i]=Math.cos(th);Sn[i]=Math.sin(th);}}
+ const img=m.normalMap.image,W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;const x2=c.getContext('2d');x2.drawImage(img,0,0);const D=x2.getImageData(0,0,W,H),d=D.data;
+ const HG=new Float32Array(W*H).fill(NaN),fy=m.normalMap.flipY;
+ const fold=(t,th)=>{const ph=.2*Math.sin(th+t*4)+.08*Math.sin(th*2-1.3),a=.45+.55*SS(t,.3,.95);
+  return a*(.7*Math.sin(2*Math.PI*(t*3.2+ph))+.25*Math.sin(2*Math.PI*(t*5+th/Math.PI*.6+ph*1.4)))+.04*vn(t*16+5,(th+Math.PI)*2.5,64);};
+ const ix=g.index.array,P=[[0,0],[0,0],[0,0]];
+ for(let q=0;q<ix.length;q+=3){const a=ix[q],b=ix[q+1],e=ix[q+2];if(isNaN(T[a])||isNaN(T[b])||isNaN(T[e]))continue;const I=[a,b,e];
+  for(let k=0;k<3;k++){P[k][0]=uv.getX(I[k])*W;P[k][1]=(fy?1-uv.getY(I[k]):uv.getY(I[k]))*H;}
+  const x0=Math.max(0,Math.floor(Math.min(P[0][0],P[1][0],P[2][0]))),x1=Math.min(W-1,Math.ceil(Math.max(P[0][0],P[1][0],P[2][0]))),
+   y0=Math.max(0,Math.floor(Math.min(P[0][1],P[1][1],P[2][1]))),y1=Math.min(H-1,Math.ceil(Math.max(P[0][1],P[1][1],P[2][1])));
+  const den=(P[1][1]-P[2][1])*(P[0][0]-P[2][0])+(P[2][0]-P[1][0])*(P[0][1]-P[2][1]);if(Math.abs(den)<1e-9)continue;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=x+.5,py=y+.5,l0=((P[1][1]-P[2][1])*(px-P[2][0])+(P[2][0]-P[1][0])*(py-P[2][1]))/den,
+    l1=((P[2][1]-P[0][1])*(px-P[2][0])+(P[0][0]-P[2][0])*(py-P[2][1]))/den,l2=1-l0-l1;if(l0<-.02||l1<-.02||l2<-.02)continue;
+   const t=l0*T[a]+l1*T[b]+l2*T[e],th=Math.atan2(l0*Sn[a]+l1*Sn[b]+l2*Sn[e],l0*C[a]+l1*C[b]+l2*C[e]);HG[y*W+x]=fold(t,th);}}
+ const gx=new Float32Array(W*H),gy=new Float32Array(W*H),mags=[];
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=y*W+x,h0=HG[p];if(isNaN(h0))continue;const hv=(q)=>isNaN(HG[q])?h0:HG[q];
+  gx[p]=(hv(p+1)-hv(p-1))*.5;gy[p]=(hv(p+W)-hv(p-W))*.5;if((p&7)===0)mags.push(Math.hypot(gx[p],gy[p]));}
+ if(!mags.length)return;mags.sort((p,q)=>p-q);const k=.52/(mags[Math.floor(mags.length*.9)]||1);
+ for(let p=0;p<W*H;p++){if(isNaN(HG[p]))continue;const i=p*4,nx=d[i]/127.5-1,ny=d[i+1]/127.5-1,nz=d[i+2]/127.5-1,px=-gx[p]*k,py=-gy[p]*k*(fy?-1:1);
+  let X=nx+px,Y=ny+py,Z=nz;const l=Math.hypot(X,Y,Z)||1;d[i]=(X/l*.5+.5)*255;d[i+1]=(Y/l*.5+.5)*255;d[i+2]=(Z/l*.5+.5)*255;}
+ x2.putImageData(D,0,0);const t2=new THREE.CanvasTexture(c);t2.flipY=fy;t2.wrapS=m.normalMap.wrapS;t2.wrapT=m.normalMap.wrapT;t2.anisotropy=8;m.normalMap=t2;m.needsUpdate=true;}
+function tightenCuffs(o,B,fn,t0){const g=o.geometry,pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,sk=o.skeleton,bones=sk.bones,G4=['getX','getY','getZ','getW'];
  const sets=[['RightForeArm','RightHand'],['LeftForeArm','LeftHand']].map(([f,h])=>{const fi=bones.indexOf(B[f]),hi=bones.indexOf(B[h]),bp=i=>new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()).applyMatrix4(o.bindMatrixInverse);const E=bp(fi),H=bp(hi);return{fi,hi,E,ax:H.sub(E)};});
  const v=new THREE.Vector3(),c=new THREE.Vector3();
  for(let i=0;i<pos.count;i++){let best=-1,bw=0;for(let k=0;k<4;k++){const w=sw[G4[k]](i);if(w>bw){bw=w;best=si[G4[k]](i);}}
-  for(const S of sets){if(best!==S.fi&&best!==S.hi)continue;v.fromBufferAttribute(pos,i);const t=v.clone().sub(S.E).dot(S.ax)/S.ax.lengthSq();if(t<.55||t>1.08)continue;
+  for(const S of sets){if(best!==S.fi&&best!==S.hi)continue;v.fromBufferAttribute(pos,i);const t=v.clone().sub(S.E).dot(S.ax)/S.ax.lengthSq();if(t<(t0==null?.55:t0)||t>1.08)continue;
    c.copy(S.E).addScaledVector(S.ax,t);const f=fn(t);if(f===1)continue;v.sub(c).multiplyScalar(f).add(c);pos.setXYZ(i,v.x,v.y,v.z);}}
  pos.needsUpdate=true;}
 function initSK(gl){const root=gl.scene,B={};root.traverse(o=>{if(o.isBone)B[o.name]=o;});
  if(!B.RightArm||!B.LeftHand||!B.RightHandIndex1)return;
  root.traverse(o=>{if(!o.isMesh)return;const n=o.name;
-  if(n==='Wolf3D_Outfit_Top'){const m=o.material;dropButtons(o.geometry,m.map);SK.cuffMesh=o;m.map=recolor(m.map,[46,49,43],1.1);m.color.set('#ffffff');m.metalness=0;m.roughness=1;m.normalScale.set(1.6,1.6);}
+  if(n==='Wolf3D_Outfit_Top'){const m=o.material;dropButtons(o.geometry,m.map);SK.cuffMesh=o;m.map=recolor(m.map,MANGA_COR,1.35);m.color.set('#ffffff');m.metalness=0;m.roughness=.97;m.envMapIntensity=.35;m.normalScale.set(1.15,1.15);}
   else if(n==='Wolf3D_Body'){const m=o.material;SK.gloveMesh=o;if(m.map){m.map=recolor(m.map,[60,58,52],1.6);m.color.set('#ffffff');}else m.color.set('#3c3a34').convertSRGBToLinear();m.metalness=0;m.roughness=.78;if(m.normalMap)m.normalScale.set(1.3,1.3);}
   else{o.visible=false;return;}
   o.frustumCulled=false;o.castShadow=o.receiveShadow=true;});
  for(const n of['Head','LeftUpLeg','RightUpLeg'])if(B[n])B[n].scale.setScalar(.001);
- const SS=THREE.MathUtils.smoothstep;if(SK.cuffMesh)try{tightenCuffs(SK.cuffMesh,B,t=>1-.34*SS(t,.6,.95));}catch(e){console.warn('punhos',e);}
+ const SS=THREE.MathUtils.smoothstep;if(SK.cuffMesh)try{tightenCuffs(SK.cuffMesh,B,t=>(1+.32*(1-SS(t,.55,.95)))*(1-.12*SS(t,.9,1)),-.15);}catch(e){console.warn('punhos',e);}   // manga larga de jaqueta, fechando no punho
+ if(SK.cuffMesh)try{sleeveFolds(SK.cuffMesh,B);}catch(e){console.warn('dobras da manga',e);}
  if(SK.gloveMesh)try{tightenCuffs(SK.gloveMesh,B,t=>1+.36*SS(t,.76,.85)*(1-SS(t,.97,1.03)));}catch(e){console.warn('luvas',e);}
  if(SK.gloveMesh)try{fattenFingers(SK.gloveMesh,B,.2);}catch(e){console.warn('dedos',e);}
  if(SK.gloveMesh)try{gloveTex(SK.gloveMesh,B);}catch(e){console.warn('textura da luva',e);}
