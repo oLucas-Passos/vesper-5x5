@@ -12,7 +12,16 @@ Não abre clicando duas vezes no `index.html`; precisa de um servidor local:
 npx serve .
 ```
 
-ou a extensão **Live Server** do VS Code. Não tem passo de build: mexeu em qualquer arquivo, é só recarregar a página.
+ou a extensão **Live Server** do VS Code. Para desenvolver não tem passo de build: mexeu em qualquer arquivo, é só recarregar a página.
+
+## Publicar (o site onde todo mundo joga)
+
+O site é montado sozinho pelo GitHub a cada `git push` na `main` (`.github/workflows/publicar.yml`), em 1–2 minutos.
+
+- **Uma vez só:** no GitHub, **Settings → Pages → Source: GitHub Actions**. Depois o link fica em **Settings → Pages** (algo como `https://olucas-passos.github.io/vesper-5x5/`).
+- O site recebe a **versão de produção** (`ferramentas/construir.mjs`): mapa e jogo num arquivo só, minificado e fechado numa função. Ninguém consegue mexer em vida, dano, moedas etc. pelo console (F12) do site; o modo `?teste` fica desligado.
+- Para ver a versão de produção no seu PC: `cd ferramentas && npm install && npm run construir`, depois `npx serve publicar`.
+- Veja se publicou: aba **Actions** do repositório (bolinha verde = no ar).
 
 ## Onde mexer para...
 
@@ -44,6 +53,8 @@ ou a extensão **Live Server** do VS Code. Não tem passo de build: mexeu em qua
 | Login, criar conta, sessão salva | `jogo/conta/contas.js` (endereço do servidor: `jogo/conta/servidor.js`) |
 | Mercado e trocas | `jogo/itens/mercado/mercado.js` (visual: `estilos/telas/conta-e-mercado.css`) |
 | Banco de dados (tabelas e regras do servidor) | `servidor/banco-de-dados.sql` |
+| Anti-trapaça do multiplayer | `jogo/multiplayer/rede/anti-trapaca.js` |
+| Versão de produção (o que vai pro site) | `ferramentas/construir.mjs` e `.github/workflows/publicar.yml` |
 | A roleta, a revelação do item, inventário e chances | `jogo/itens/roleta/roleta.js` (visual: `estilos/telas/roleta-e-inventario.css`) |
 
 ## Estrutura
@@ -80,6 +91,7 @@ jogo/                      o código do jogo
     bots/                  navegação e inteligência dos bots
     personagens/           soldados vistos de fora, tiros dos outros
 servidor/                  banco de dados das contas (rodar no Supabase)
+ferramentas/               monta a versão de produção (vai para o site)
 mapa/                      o mapa, em partes numeradas na ordem de montagem
   0-inicio/  1-texturas-e-materiais/  2-geometria-e-colisao/  3-ceu-e-luz/
   4-predios/  5-bairro/  6-objetos/  7-interiores/  8-onde-fica-cada-coisa/
@@ -123,6 +135,8 @@ recursos/modelos/          braços e personagem (glTF em .json)
 
 ## Multiplayer
 
-`jogo/multiplayer/rede/conexao-sem-login.js` liga os navegadores direto (WebRTC, pela biblioteca PeerJS). O primeiro que chega vira o centro do saguão/sala e repassa os dados; se ele sair, outro assume em cerca de 1 segundo. Não precisa de conta. Em redes muito fechadas (empresa, faculdade, alguns 4G) a conexão direta pode não abrir.
+`jogo/multiplayer/rede/conexao-sem-login.js` liga os navegadores direto (WebRTC, pela biblioteca PeerJS). O primeiro que chega vira o centro do saguão/sala e repassa os dados; se ele sair, outro assume em cerca de 1 segundo. Não precisa de conta. Em redes fechadas (4G/5G, empresa, faculdade) a conexão passa pelos servidores de retransmissão (TURN) gratuitos do PeerJS.
+
+**Anti-trapaça** (`jogo/multiplayer/rede/anti-trapaca.js`): cada um confere o que recebe. Acerto só vale se quem atirou mandou, está vivo, é inimigo, está com aquela arma, o dano cabe na arma, o ritmo cabe na cadência, a faca é de perto e existe linha de visão (nada através de parede). Quem manda acerto impossível 5 vezes é ignorado na partida. Cada um só anuncia a própria morte. O anfitrião soma o dano que cada jogador levou: quem passou de 150 e continua "vivo" é tirado da rodada para todos. No mata-mata o placar conta as mortes anunciadas, não o número que cada um diz.
 
 Teste com servidor PeerJS local: `index.html?peerhost=127.0.0.1:9000` (com `&peerdebug=1` mostra o passo a passo no console).

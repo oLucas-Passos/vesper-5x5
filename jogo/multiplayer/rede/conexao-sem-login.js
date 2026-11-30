@@ -10,7 +10,9 @@ if(/(^|\.)claude\.(ai|com)$|claudeusercontent|anthropic/.test(location.hostname)
 if(window.claude&&typeof window.claude.use==='function')return;
 const Q=new URLSearchParams(location.search),PH=Q.get('peerhost');
 const PFX='vesper5x5-v1-',ME=Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
-const OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+/* STUN acha o caminho direto; TURN (retransmissão grátis do PeerJS) é o plano B para quem está em 4G/5G ou rede com NAT fechado */
+const OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},
+ {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]}};
 if(PH){const[h,p]=PH.split(':');Object.assign(OPTS,{host:h,port:+(p||9000),path:'/',secure:false,config:{iceServers:[]}});}
 const DBG=Q.has('peerdebug'),log=(...a)=>{if(DBG)console.log('[peer]',...a);};
 let libP=null;

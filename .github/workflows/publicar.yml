@@ -1,0 +1,37 @@
+# Publica o VESPER 5x5 no GitHub Pages a cada push na main.
+# Monta a versão de produção (ferramentas/construir.mjs): um arquivo só, minificado e fechado (nada acessível pelo console).
+# Para funcionar: Settings → Pages → Source: "GitHub Actions" (uma vez só).
+name: Publicar o jogo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Montar a versão de produção
+        working-directory: ferramentas
+        run: |
+          npm ci
+          node construir.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publicar
+      - id: deploy
+        uses: actions/deploy-pages@v4

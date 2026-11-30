@@ -21,7 +21,7 @@ function syncPeers(){if(!room)return;let list;try{list=room.peers();}catch(e){re
 function applyRemote(e,pr){const n=clean(pr.n,14)||'Jogador';if(n!==e.name){e.name=n;updateNet();}
  const tm=pr.tm==='A'||pr.tm==='B'||pr.tm==='D'?pr.tm:'';if(tm&&tm!==e.team){dropAv(e.av);e.av=makeAvatar(tm);}e.cfgOk=Array.isArray(pr.cf);if(e.cfgOk&&(!cfgOk||e.id===HOST))adoptCfg(pr.cf);e.team=tm;e.pl=pr.pl?1:0;e.rd=num(pr.rd,0)|0;
  const p=arr(pr.p);e.tgt.set(clamp(num(p[0],0),-60,60),clamp(num(p[1],0),-8,30),clamp(num(p[2],0),-60,60));const a=arr(pr.a);e.tyaw=num(a[0],0);e.pitch=clamp(num(a[1],0),-1.5,1.5);
- const was=e.alive;e.alive=!!pr.al&&!!e.pl;e.hp=clamp(num(pr.hp,100),0,100);e.w=clamp(num(pr.w,5)|0,0,WEAP.length-1);e.k=Math.max(0,num(pr.k,0)|0);e.d=Math.max(0,num(pr.d,0)|0);e.cr=clamp(num(pr.cr,0)|0,0,2);
+ const was=e.alive,al=!!pr.al&&!!e.pl;acVida(e,al,!!e.prAl);e.prAl=al;e.alive=al&&!ATQ.fd.has(e.id);e.hp=clamp(num(pr.hp,100),0,100);{const nw=clamp(num(pr.w,5)|0,0,WEAP.length-1);if(nw!==e.w){e.wPrev=e.w;e.wT=now;}e.w=nw;}e.k=Math.max(0,num(pr.k,0)|0);e.d=Math.max(0,num(pr.d,0)|0);e.cr=clamp(num(pr.cr,0)|0,0,2);
  if(e.alive&&!was){e.pos.copy(e.tgt);e.yaw=e.tyaw;e.dieT=0;}if(!e.alive&&was&&!e.dieT)e.dieT=now;
  if(e.id===HOST&&Array.isArray(pr.H))applyHost(pr);
  const list=[];for(const t of arr(pr.t))if(Array.isArray(t)&&num(t[0],-1)>e.lastSeq)list.push([t[0],0,t]);for(const t of arr(pr.e))if(Array.isArray(t)&&num(t[0],-1)>e.lastSeq)list.push([t[0],1,t]);
@@ -29,12 +29,13 @@ function applyRemote(e,pr){const n=clean(pr.n,14)||'Jogador';if(n!==e.name){e.na
 function remoteShot(src,t){const sh=String(t[1]||''),o=[num(t[2],0),num(t[3],0),num(t[4],0)],e=[num(t[5],0),num(t[6],0),num(t[7],0)];if(sh===myId())return;shotFx(o,e,clamp(num(t[8],5)|0,0,WEAP.length-1),sh);}
 function remoteEvent(src,t){const ty=t[1];
  if(ty==='h'){const tg=t[2],dmg=clamp(num(t[3],0),0,400),head=!!t[4],w=clamp(num(t[5],5)|0,0,WEAP.length-1),sh=String(t[6]||src.id);
+  if(tg!==myId()&&!amHost())return;if(!acHit(src,tg,dmg,w,sh,tg!==myId()&&!bots.has(tg)))return;acDano(tg,dmg);   // anti-trapaça: só vale acerto possível
   if(tg===myId())hurt(dmg,sh,head,w);else if(amHost()){const b=bots.get(tg);if(b)botDamage(b,dmg,head,w,sh);}}
- else if(ty==='x')onKill(String(t[2]||''),String(t[3]||''),clamp(num(t[4],5)|0,0,WEAP.length-1),!!t[5]);
+ else if(ty==='x'){const vit=String(t[3]||'');if(acMorteOk(src,vit))onKill(String(t[2]||''),vit,clamp(num(t[4],5)|0,0,WEAP.length-1),!!t[5]);}
  else if(ty==='m'){const m=clean(t[2],90);if(m)chatLine(src.name,src.team,m);}
  else if(ty==='f'){const T=t[3]==='B'?'B':'A';if(typeof t[2]==='string'&&t[2].length===1&&'pdcr'.includes(t[2]))onFlagEv(t[2],T,String(t[4]||''));}}
 function applyHost(pr){const H=pr.H,rd=num(H[0],0)|0,ph=PH[num(H[1],0)|0]||'wait',ms=num(H[2],0);RS.sA=num(H[3],0)|0;RS.sB=num(H[4],0)|0;const mt=num(H[5],0)|0;RS.win=clean(H[6],48);RS.mo=H[7]?1:0;if(Array.isArray(H[8]))readFlags(H[8]);
- if(mt!==RS.mt){RS.mt=mt;me.k=me.d=0;}
+ if(mt!==RS.mt){RS.mt=mt;me.k=me.d=0;acNovaPartida();}acLerFd(H[9]);
  const t=performance.now();if(rd!==RS.rd||ph!==RS.ph||Math.abs(RS.end-(t+ms))>700)RS.end=t+ms;
  if(rd!==RS.rd){RS.rd=rd;RS.ph=ph;onNewRound();}else RS.ph=ph;
  const B=arr(pr.B),seen=new Set();
@@ -44,6 +45,6 @@ function applyHost(pr){const H=pr.H,rd=num(H[0],0)|0,ph=PH[num(H[1],0)|0]||'wait
 const botName=id=>'Bot '+BOTN[((id[1]==='B'?5:0)+(+id.slice(2)||0))%BOTN.length];
 function publish(){if(!room||now-lastPub<.05)return;lastPub=now;
  const pr={g:2,n:me.name,tm:pl.team,pl:me.joined?1:0,rd:me.rd,p:[r2(pl.pos.x),r2(pl.pos.y),r2(pl.pos.z)],a:[r2(pl.yaw),r2(pl.pitch)],al:me.alive?1:0,hp:Math.max(0,Math.ceil(me.hp)),w:cwi,k:me.k,d:me.d,cr:me.alive?pl.mode:0,t:evT.slice(),e:evE.slice()};if(cfgOk)pr.cf=[CFG.m,CFG.mx,CFG.w,CFG.b,CFG.n];
- if(amHost()){pr.H=[RS.rd,PH.indexOf(RS.ph),Math.max(0,Math.round(RS.end-performance.now())),RS.sA,RS.sB,RS.mt,RS.win,RS.mo,CFG.m==='f'?flagArr():0];pr.B=[...bots.values()].map(b=>[b.id,b.team,r2(b.pos.x),r2(b.pos.y),r2(b.pos.z),r2(b.yaw),r2(b.pitch),Math.max(0,Math.ceil(b.hp)),b.alive?1:0,b.w,b.k,b.d,b.cr|0]);}
+ if(amHost()){pr.H=[RS.rd,PH.indexOf(RS.ph),Math.max(0,Math.round(RS.end-performance.now())),RS.sA,RS.sB,RS.mt,RS.win,RS.mo,CFG.m==='f'?flagArr():0,acFdArr()];pr.B=[...bots.values()].map(b=>[b.id,b.team,r2(b.pos.x),r2(b.pos.y),r2(b.pos.z),r2(b.yaw),r2(b.pitch),Math.max(0,Math.ceil(b.hp)),b.alive?1:0,b.w,b.k,b.d,b.cr|0]);}
  let j=JSON.stringify(pr);while(ENC.encode(j).length>3600&&(pr.t.length||pr.e.length)){if(pr.t.length)pr.t.shift();else pr.e.shift();j=JSON.stringify(pr);}
  if(j===lastJson&&now-lastForce<2)return;lastJson=j;lastForce=now;room.presence(pr).catch(()=>{});}

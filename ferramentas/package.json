@@ -1,0 +1,7 @@
+{
+  "name": "vesper-5x5-construir",
+  "private": true,
+  "description": "Monta a versão de produção do VESPER 5x5 (pasta publicar/)",
+  "scripts": { "construir": "node construir.mjs" },
+  "devDependencies": { "terser": "5.31.6" }
+}

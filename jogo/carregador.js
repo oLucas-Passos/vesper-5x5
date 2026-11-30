@@ -71,6 +71,7 @@ const JOGO=[
  "jogo/multiplayer/personagens/tiros-dos-outros.js",
  "jogo/multiplayer/bots/navegacao-a-estrela.js",
  "jogo/multiplayer/combate.js",
+ "jogo/multiplayer/rede/anti-trapaca.js",
  "jogo/multiplayer/rede/sala-em-tempo-real.js",
  "jogo/multiplayer/rede/saguao-e-salas.js",
  "jogo/multiplayer/modos/equipes-e-mata-mata.js",
