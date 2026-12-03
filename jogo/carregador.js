@@ -62,6 +62,7 @@ const JOGO=[
  "jogo/armas/bracos/bracos-anatomicos.js",
  "jogo/armas/bracos/bracos-com-esqueleto.js",
  "jogo/efeitos/marcas-faiscas-capsulas.js",
+ "jogo/efeitos/vidros-quebrando.js",
  "jogo/efeitos/som.js",
  "jogo/jogador/movimento-e-animacao-da-arma.js",
  "jogo/armas/visual/mira-da-luneta.js",

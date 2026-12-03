@@ -16,7 +16,7 @@ const HB=new Map(),FE=new THREE.Vector3(),FM=new THREE.Vector3();
 function fire(){const w=CW;ST.cd=1/w.rof;ST.pull=false;pl.ammo--;const mv=(pl.mode===2?.4:Math.min(1,Math.hypot(pl.vel.x,pl.vel.z)/5.6))*(pl.mode===1?.7:1)+(pl.ground?0:.6);
  const sp=(w.sp0+(1-ST.ads)*w.spH+mv*.02)*(1+ST.recX*6),o=[cam.position.x,cam.position.y,cam.position.z],tmp=[0,0];
  for(let k=0;k<w.pellets;k++){let ax=(Math.random()-.5)*sp,ay=(Math.random()-.5)*sp;if(w.pel){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*w.pel;ax+=Math.cos(a)*r;ay+=Math.sin(a)*r;}
-  const d=new THREE.Vector3(ax,ay,-1).normalize().applyQuaternion(cam.quaternion),dd=[d.x,d.y,d.z];let best=MAP.ray(o,dd,150),n=MAP.rayN.slice();const he=castChars(o,dd,best,ME);if(k===0){const tt=Math.min(best,he.t);FE.set(o[0]+dd[0]*tt,o[1]+dd[1]*tt,o[2]+dd[2]*tt);}
+  const d=new THREE.Vector3(ax,ay,-1).normalize().applyQuaternion(cam.quaternion),dd=[d.x,d.y,d.z];let best=MAP.ray(o,dd,150),n=MAP.rayN.slice();const he=castChars(o,dd,best,ME);{const tt=Math.min(best,he.t);quebraVidros(o,[o[0]+dd[0]*tt,o[1]+dd[1]*tt,o[2]+dd[2]*tt]);}if(k===0){const tt=Math.min(best,he.t);FE.set(o[0]+dd[0]*tt,o[1]+dd[1]*tt,o[2]+dd[2]*tt);}
   if(he.e){const v=HB.get(he.e)||{dm:0,head:false};v.dm+=w.dmg*(he.head?w.hm:1)*falloff(w,he.t,w.pellets>1);v.head=v.head||he.head;HB.set(he.e,v);}
   else if(best<150){const p=new THREE.Vector3(o[0]+dd[0]*best,o[1]+dd[1]*best,o[2]+dd[2]*best);decal(p,n);if(k<3)spark(p,n);}}
  for(const[e,v]of HB){if(RS.ph==='live'){applyHit(e,v.dm,v.head,cwi,myId());hitMark(v.head,false);}}HB.clear();

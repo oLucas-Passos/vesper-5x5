@@ -6,7 +6,11 @@
 function FD(o,f){const W=f==='n'||f==='s'?o.x1-o.x0:o.z1-o.z0;
  const map=f==='s'?(u,d)=>[o.x0+u,o.z1+d]:f==='n'?(u,d)=>[o.x1-u,o.z0-d]:f==='e'?(u,d)=>[o.x1+d,o.z1-u]:(u,d)=>[o.x0-d,o.z0+u];
  return{W,map,f,ry:f==='s'?0:f==='n'?PI:f==='e'?PI/2:-PI/2};}
-function fb(fd,m,u0,u1,v0,v1,d0,d1,t,fc){const[a,b]=fd.map(u0,d0),[c,e]=fd.map(u1,d1);bx(m,a,v0,b,c,v1,e,t,fc);}
+function fb(fd,m,u0,u1,v0,v1,d0,d1,t,fc){const[a,b]=fd.map(u0,d0),[c,e]=fd.map(u1,d1);
+ if((m===MAT.glass||m===MAT.glassT)&&Math.abs(d1-d0)<.05&&Math.abs(u1-u0)>.15&&Math.abs(v1-v0)>.3){   // vidro: vira vidro quebrável (GLS)
+  const[ha,hb]=fd.map(u0,-.35),[hc,he]=fd.map(u1,.45);
+  GLS.push({m,a:[Math.min(a,c),Math.min(v0,v1),Math.min(b,e)],b:[Math.max(a,c),Math.max(v0,v1),Math.max(b,e)],h:{a:[Math.min(ha,hc),v0,Math.min(hb,he)],b:[Math.max(ha,hc),v1,Math.max(hb,he)]},f:fd.f,br:false});return;}
+ bx(m,a,v0,b,c,v1,e,t,fc);}
 function fcol(fd,u0,u1,v0,v1,d0,d1){const[a,b]=fd.map(u0,d0),[c,e]=fd.map(u1,d1);return col(a,v0,b,c,v1,e);}
 function fm(fd,u,v,d,rx){const[x,z]=fd.map(u,d),M=new THREE.Matrix4().makeRotationY(fd.ry);if(rx)M.multiply(new THREE.Matrix4().makeRotationX(rx));M.setPosition(x,v,z);return M;}
 function signPlane(fd,uc,vc,w,h,d,slot,q){const g=new THREE.PlaneGeometry(w,h),r=q==null?slotUV(slot):sqUV(slot,q),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,r[0]+(r[2]-r[0])*uv.getX(i),r[1]+(r[3]-r[1])*uv.getY(i));geo(MAT.sign,g,fm(fd,uc,vc,d));}

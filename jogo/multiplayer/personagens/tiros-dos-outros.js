@@ -15,7 +15,7 @@ function updFx2(dt){if(trLive){let any=false;for(let i=0;i<TR_N;i++){if(TRT[i]<=
  for(let i=0;i<SPN;i++)if(BLD[i]){if(spL[i]<=0){BLD[i]=0;continue;}const k=Math.max(0,spL[i]/.4);spC[i*3]=.45*k;spC[i*3+1]=.03*k;spC[i*3+2]=.03*k;}}
 const PV3=new THREE.Vector3(),PV4=new THREE.Vector3();
 function shotFx(o,e,w,shooter){if(WEAP[w]&&WEAP[w].melee){const c=charById(shooter);if(c){c.meleeT=now;c.meleeK=Math.abs(e[1]-o[1])>.005?1:0;}const dist=Math.hypot(o[0]-cam.position.x,o[2]-cam.position.z);VOLK=clamp(1/(1+dist/4),.02,1);try{WEAP[w].snd();}catch(er){}VOLK=1;return;}
- PV3.set(o[0],o[1],o[2]);PV4.set(e[0],e[1],e[2]);tracer(PV3,PV4);worldFlash(PV3);
+ PV3.set(o[0],o[1],o[2]);PV4.set(e[0],e[1],e[2]);tracer(PV3,PV4);worldFlash(PV3);quebraVidros(o,e);
  const dx=e[0]-o[0],dy=e[1]-o[1],dz=e[2]-o[2],L=Math.hypot(dx,dy,dz);if(L>.5&&L<300){const d=[dx/L,dy/L,dz/L],t=MAP.ray(o,d,L+.4);if(Math.abs(t-L)<.4){const n=MAP.rayN.slice();decal(PV4,n);spark(PV4,n);}}
  const dist=Math.hypot(o[0]-cam.position.x,o[2]-cam.position.z);VOLK=clamp(1/(1+dist/9),.03,1);try{(WEAP[w]||WEAP[5]).snd();}catch(er){}VOLK=1;
  const c=charById(shooter);if(c){c.shotT=now;if(isFoe(ME,c))ping(o[0],o[2]);}}

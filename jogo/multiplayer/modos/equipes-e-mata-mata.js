@@ -52,6 +52,6 @@ function spawnMe(){const s=CFG.m==='d'?dmSpot(ME):CFG.m==='f'&&RS.ph==='live'?te
  pl.pos.set(s.x,s.y,s.z);pl.vel.set(0,0,0);pl.vy=0;pl.yaw=s.yaw;pl.base=s.yaw;pl.pitch=0;pl.eye=s.y+1.62;pl.mode=0;pl.crS=pl.slS=0;
  me.hp=100;me.alive=true;me.rd=RS.rd;me.killer='';vig=0;dirT=0;if(!wOK(cwi))equip(firstOK());refill();}
 let lastRound=0;
-function onNewRound(){if(RS.rd===lastRound)return;lastRound=RS.rd;if(!amHost())acNovaRodada();if(me.joined&&pl.team)spawnMe();
+function onNewRound(){if(RS.rd===lastRound)return;lastRound=RS.rd;vidrosNovaRodada();if(!amHost())acNovaRodada();if(me.joined&&pl.team)spawnMe();
  for(const e of ents.values()){e.dieT=0;}}
 function meRespawn(){if(CFG.m==='t'||!me.joined||me.alive||RS.ph!=='live')return;if(now-me.deathT>(CFG.m==='d'?RESP_D:RESP_F))spawnMe();}
