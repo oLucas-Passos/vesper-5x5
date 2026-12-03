@@ -25,7 +25,7 @@ function fire(){const w=CW;ST.cd=1/w.rof;ST.pull=false;pl.ammo--;const mv=(pl.mo
  ST.flash=.05;ST.shake=.6*w.shk;w.snd();if(w.act)ST.act=0;else ejectShell();if(w.slide)ST.slide=1;}
 function startReload(){if(ST.reload<0&&ST.inspect<0&&ST.act<0&&ST.next<0&&pl.ammo<CW.magSize&&pl.res>0){ST.reload=0;ST.rc=-1;ST.rend=-1;nz(900,.06,.12,'bandpass');}}
 function stepY(dt,can){const g=MAP.groundAt(pl.pos.x,pl.pos.z,pl.pos.y,.45);
- if(can&&keys.Space&&pl.ground){pl.vy=5.3;pl.ground=false;if(pl.mode===2){pl.mode=0;pl.chain=1;}}
+ if(can&&keys.Space&&pl.ground){pl.vy=5.3;pl.ground=false;if(pl.mode===2){pl.mode=0;pl.chain=1;}const v=Math.hypot(pl.vel.x,pl.vel.z),mx=6.2;if(v>mx){pl.vel.x*=mx/v;pl.vel.z*=mx/v;}}   // pulo segura no máximo 6,2 m/s
  if(pl.ground&&pl.vy<=0&&pl.pos.y-g<=.5){pl.pos.y=g;pl.vy=0;}
  else{pl.vy-=17*dt;pl.pos.y+=pl.vy*dt;if(pl.pos.y<=g){pl.pos.y=g;pl.vy=0;pl.ground=true;}else pl.ground=false;}
  const hd=MAP.headAt(pl.pos.x,pl.pos.z,pl.pos.y,.32),hh=pl.h+.05;if(pl.pos.y+hh>hd){pl.pos.y=Math.max(g,hd-hh);if(pl.vy>0)pl.vy=0;}
@@ -35,8 +35,8 @@ function updatePlayer(dt){const can=started&&!paused&&me.alive&&RS.ph!=='pre'&&!
  const sprint=false,sh=can&&(keys.ShiftLeft||keys.ShiftRight),sy=Math.sin(pl.yaw),cy=Math.cos(pl.yaw);let wx=-sy*iz+cy*ix,wz=-cy*iz-sy*ix;const l=Math.hypot(wx,wz);if(l){wx/=l;wz/=l;}
  const hs=Math.hypot(pl.vel.x,pl.vel.z),wasG=pl.ground;pl.slideCd-=dt;
  const canStand=()=>MAP.headAt(pl.pos.x,pl.pos.z,pl.pos.y,.32)>=pl.pos.y+1.8;
- const startSlide=()=>{let dx=pl.vel.x,dz=pl.vel.z;if(hs<.5){dx=l?wx:-sy;dz=l?wz:-cy;}const L=Math.hypot(dx,dz)||1,v=Math.min(10.5,Math.max(hs,4.5)+(pl.chain?1.1:3.4));
-  pl.vel.x=dx/L*v;pl.vel.z=dz/L*v;pl.mode=2;pl.slideT=.8;pl.slideCd=.6;pl.chain=0;ST.shake=Math.max(ST.shake,.5);try{nz(500,.42,.16,'lowpass');}catch(e){}};
+ const startSlide=()=>{let dx=pl.vel.x,dz=pl.vel.z;if(hs<.5){dx=l?wx:-sy;dz=l?wz:-cy;}const L=Math.hypot(dx,dz)||1,v=pl.chain?Math.min(hs,6.2):Math.min(9,Math.max(hs,4.5)+3.4);   // deslizar depois de pulo não acelera (sem pulo de velocidade)
+  pl.vel.x=dx/L*v;pl.vel.z=dz/L*v;pl.mode=2;pl.slideT=.8;pl.slideCd=1.1;pl.chain=0;ST.shake=Math.max(ST.shake,.5);try{nz(500,.42,.16,'lowpass');}catch(e){}};
  if(pl.mode!==2&&pl.ground&&sh&&hs>3.4&&pl.slideCd<=0&&(!pl.shPrev||pl.chain))startSlide();
  if(pl.mode===2){pl.slideT-=dt;if(!sh||pl.slideT<=0||hs<2.2){pl.mode=sh?1:(canStand()?0:1);}}
  else if(pl.ground){if(sh)pl.mode=1;else if(pl.mode===1&&canStand())pl.mode=0;}
@@ -44,7 +44,7 @@ function updatePlayer(dt){const can=started&&!paused&&me.alive&&RS.ph!=='pre'&&!
  const spd=(pl.mode===1?2.6:ST.ads>.5?3:5.6)*CW.mob;
  if(pl.mode===2&&pl.ground){const f=Math.exp(-dt*1.5);pl.vel.x=pl.vel.x*f+wx*dt*2.2;pl.vel.z=pl.vel.z*f+wz*dt*2.2;}
  else if(pl.ground){const k=Math.min(1,dt*10);pl.vel.x+=(wx*spd-pl.vel.x)*k;pl.vel.z+=(wz*spd-pl.vel.z)*k;}
- else{const cap=Math.max(hs,spd);pl.vel.x+=wx*dt*12;pl.vel.z+=wz*dt*12;const n=Math.hypot(pl.vel.x,pl.vel.z);if(n>cap){pl.vel.x*=cap/n;pl.vel.z*=cap/n;}}
+ else{const cap=Math.max(Math.min(hs,7),spd);pl.vel.x+=wx*dt*12;pl.vel.z+=wz*dt*12;const n=Math.hypot(pl.vel.x,pl.vel.z);if(n>cap){pl.vel.x*=cap/n;pl.vel.z*=cap/n;}}
  pl.h=pl.mode===2?.95:pl.mode===1?1.2:1.75;
  pl.pos.x+=pl.vel.x*dt;pl.pos.z+=pl.vel.z*dt;MAP.collide(pl.pos,.32,pl.h,.45);
  stepY(dt,can);if(!wasG&&pl.ground&&sh&&pl.mode!==2&&Math.hypot(pl.vel.x,pl.vel.z)>4.2&&pl.slideCd<=0)startSlide();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-versao="35">
+<html lang="pt-BR" data-versao="36">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,7 +24,7 @@
   <g fill="#050505"><circle cx="-80" r="3.5"/><circle cx="-50" r="3.5"/><circle cx="-25" r="3"/><circle cx="25" r="3"/><circle cx="50" r="3.5"/><circle cx="80" r="3.5"/><circle cy="25" r="3"/><circle cy="50" r="3.5"/><circle cy="80" r="3.5"/><circle cy="-50" r="3.5"/></g>
   <circle r="2.6" fill="#ff2a2a"/><circle r="497" fill="none" stroke="#111" stroke-width="7"/></svg><b id="lunZ">8x</b></div>
 <div class="hud" id="hud" hidden>
-  <div class="keys"><span><b>Clique</b>atira</span><span><b>Botão dir.</b>mira</span><span><b>R</b>recarrega</span><span><b>Shift</b>desliza / agacha</span><span><b>WASD</b>anda</span><span><b>Espaço</b>pula</span><span><b>1–0, −</b>armas</span><span><b>V</b>faca</span><span><b>F</b>inspeciona</span><span><b>Q</b>anterior</span><span><b>Roda</b>troca</span><span><b>Tab</b>placar</span><span><b>Enter</b>chat</span><span style="opacity:.55">VESPER 5x5 · v35</span></div>
+  <div class="keys"><span><b>Clique</b>atira</span><span><b>Botão dir.</b>mira</span><span><b>R</b>recarrega</span><span><b>Shift</b>desliza / agacha</span><span><b>WASD</b>anda</span><span><b>Espaço</b>pula</span><span><b>1–0, −</b>armas</span><span><b>V</b>faca</span><span><b>F</b>inspeciona</span><span><b>Q</b>anterior</span><span><b>Roda</b>troca</span><span><b>Tab</b>placar</span><span><b>Enter</b>chat</span><span style="opacity:.55">VESPER 5x5 · v36</span></div>
   <div class="fps" id="fps"><i></i><b id="fpsn">--</b><span id="fpsx"></span></div>
   <div class="xh" id="xh"><i></i><i></i><i></i><i></i></div>
   <div class="rel" id="rel"></div><div class="zone" id="zone"></div><div class="toast" id="toast"></div><div class="team" id="team"></div>
@@ -52,10 +52,11 @@
      <div class="fl">Bots completam as vagas</div><div class="seg" id="cBots"></div>
      <div class="fl">Armas liberadas <span><button type="button" id="cAll" class="mini">todas</button><button type="button" id="cPist" class="mini">só pistolas</button></span></div><div class="wgrid" id="cW"></div>
      <div class="teams"><button id="cOk" type="button">CRIAR SALA</button><button id="cCancel" type="button" class="ghost">VOLTAR</button></div></div>
-    <div id="inroom" hidden><p class="rinfo" id="roomInfo"></p><div class="teams"><button id="go" type="button">EQUIPE AZUL</button><button id="goB" type="button" class="b">EQUIPE VERMELHA</button></div><button id="leaveBtn" type="button" class="ghost">SAIR DA SALA</button></div>
+    <div id="inroom" hidden><p class="rinfo" id="roomInfo"></p><div class="teams"><button id="go" type="button">EQUIPE AZUL</button><button id="goB" type="button" class="b">EQUIPE VERMELHA</button></div><div class="teams" id="hostCtl" hidden><button id="hStart" type="button">INICIAR PARTIDA</button><button id="hEnd" type="button" class="b">FINALIZAR PARTIDA</button></div><p class="small" id="hostTx"></p><button id="leaveBtn" type="button" class="ghost">SAIR DA SALA</button></div>
     <div class="cxm"><button id="cxBtn" type="button" class="cxb">CAIXAS<b id="cxBadge">0</b></button><button id="invBtn" type="button" class="ghost">INVENTÁRIO</button></div>
     <button id="gfxBtn" type="button" class="ghost">GRÁFICOS</button>
     <div id="gfx" hidden><div class="gp" id="gfxP"></div>
+     <label class="rs">Sensibilidade do mouse<span><input id="gSens" type="range" min="0.1" max="4" step="0.05"><b id="gSensV">1,00</b></span></label>
      <label class="rs">Resolução<span><input id="gRs" type="range" min="35" max="150" step="5"><b id="gRsV">85%</b></span></label>
      <label>Iluminação<select id="g_light"><option value="0">Desligada (luz pré-calculada)</option><option value="1">Simples</option><option value="2">Completa</option></select></label>
      <label>Texturas<select id="g_tex"><option value="0">Desligadas (cor lisa)</option><option value="1">Simples (sem relevo)</option><option value="2">Completas</option></select></label>

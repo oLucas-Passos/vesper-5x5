@@ -29,14 +29,21 @@ function startRound(rd){RS.rd=rd;acNovaRodada();RS.ph='pre';RS.end=performance.n
  onNewRound();}
 function ready(){if(CFG.m==='d')return allPlayers().length>=2;if(CFG.m==='t')return memberCount('A')>0&&memberCount('B')>0;return allPlayers().length>=1;}
 function hostTick(){const t=performance.now(),anyone=me.joined||[...ents.values()].some(e=>e.pl);
- if(RS.ph==='wait'){if(anyone){fillBots();if(ready())startRound(RS.rd+1);}return;}
+ if(RS.ph==='wait'){if(anyone){fillBots();if(HCMD.go&&ready())startRound(RS.rd+1);}return;}
  if(!anyone){RS.ph='wait';return;}
  if(RS.ph==='pre'&&t>=RS.end){RS.ph='live';RS.end=t+(CFG.m==='t'?LIVE_MS:CFG.m==='d'?DM_MS:CTF_MS);}
  else if(RS.ph==='live'){
   if(CFG.m==='t'){if(!ready()){RS.ph='wait';return;}const a=aliveIn('A'),b=aliveIn('B');if(a===0||b===0||t>=RS.end){const w=a>b?'A':b>a?'B':'';if(w)RS['s'+w]++;RS.win=w;RS.mo=RS.sA>=WIN_R||RS.sB>=WIN_R?1:0;RS.ph='end';RS.end=t+(RS.mo?MEND_MS:END_MS);}}
   else if(CFG.m==='d'){let best=null,bk=-1;for(const c of allPlayers()){const k=kOf(c);if(k>bk){bk=k;best=c;}}if(bk>=KILL_LIM||t>=RS.end){RS.win=best?best.id:'';RS.mo=1;RS.ph='end';RS.end=t+MEND_MS;}}
   else{flagTick();if(RS.sA>=CAP_LIM||RS.sB>=CAP_LIM||t>=RS.end){RS.win=RS.sA>RS.sB?'A':RS.sB>RS.sA?'B':'';RS.mo=1;RS.ph='end';RS.end=t+MEND_MS;}}}
- else if(RS.ph==='end'&&t>=RS.end){if(RS.mo){RS.sA=RS.sB=0;RS.mt++;acNovaPartida();me.k=me.d=0;for(const b of bots.values())b.k=b.d=0;}startRound(RS.rd+1);}}
+ else if(RS.ph==='end'&&t>=RS.end){if(RS.mo){RS.sA=RS.sB=0;RS.mt++;acNovaPartida();me.k=me.d=0;for(const b of bots.values())b.k=b.d=0;HCMD.go=false;RS.ph='wait';return;}startRound(RS.rd+1);}}   // partida acabou: volta a esperar o anfitrião
+/* anfitrião: INICIAR e FINALIZAR (menu do Esc). Finalizar antes da hora não dá vencedor nem moedas. */
+const HCMD={go:false};
+function hostIniciar(){if(!amHost())return;if(RS.ph!=='wait'){toast('A partida já está rolando.');return;}fillBots();if(!ready()){toast(CFG.m==='t'?'Precisa de gente nas duas equipes (ou ligue os bots ao criar a sala).':'Precisa de pelo menos mais 1 jogador (ou bots).');return;}HCMD.go=true;startRound(RS.rd+1);toast('Partida iniciada!');}
+function hostFinalizar(){if(!amHost()||RS.ph==='wait'||RS.ph==='end')return;RS.win='';RS.mo=1;RS.ph='end';RS.end=performance.now()+4000;toast('Partida finalizada pelo anfitrião.');}
+$('hStart').addEventListener('click',hostIniciar);$('hEnd').addEventListener('click',hostFinalizar);
+setInterval(()=>{const h=amHost()&&me.joined,box=$('hostCtl');box.hidden=!h;$('hStart').hidden=RS.ph!=='wait';$('hEnd').hidden=RS.ph==='wait'||RS.ph==='end';
+ setText($('hostTx'),!me.joined?'':h?'Você é o anfitrião: inicie ou finalize a partida aqui.':RS.ph==='wait'?'Esperando o anfitrião ('+nameOf(HOST)+') iniciar a partida.':'');},400);
 /* renascer (mata-mata e rouba-bandeira) */
 function respawnTick(){if(CFG.m==='t'||RS.ph!=='live')return;const R=CFG.m==='d'?RESP_D:RESP_F;let i=0;
  for(const b of bots.values()){i++;if(!b.alive&&b.dieT&&now-b.dieT>R){placeBot(b,CFG.m==='d'?dmSpot(b):teamSpot(b.team,(Math.random()*5)|0),i);}}}

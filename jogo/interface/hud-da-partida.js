@@ -44,7 +44,7 @@ function hud2(dt){const t=performance.now(),left=RS.end-t,m=CFG.m;$('sb').hidden
   else{$('pA').textContent=a;$('pB').textContent=b;}}
  const pre=RS.ph==='pre',end=RS.ph==='end',sec=Math.max(0,Math.ceil(left/1000));let bt='',bs='';
  if(!inRoom){}
- else if(RS.ph==='wait'&&me.joined){bt='AGUARDANDO';bs=m==='t'?'Precisa de gente nas duas equipes (ou bots ligados)':'Precisa de pelo menos mais 1 jogador (ou bots ligados)';}
+ else if(RS.ph==='wait'&&me.joined){bt='AGUARDANDO';bs=!ready()?(m==='t'?'Precisa de gente nas duas equipes (ou bots ligados)':'Precisa de pelo menos mais 1 jogador (ou bots ligados)'):amHost()?'Você é o anfitrião: Esc → INICIAR PARTIDA':'Esperando '+nameOf(HOST)+' iniciar a partida';}
  else if(pre){bt=m==='t'?'RODADA '+RS.rd:MODEN[m].toUpperCase();bs='Começa em '+Math.max(1,sec)+' · '+MODED[m];}
  else if(end){if(m==='t'){if(RS.mo){bt=RS.win?'EQUIPE '+TNAME[RS.win]+' VENCEU A PARTIDA':'FIM DA PARTIDA';bs=RS.sA+' a '+RS.sB+' · nova partida em '+sec+'s';}else{bt=RS.win?'EQUIPE '+TNAME[RS.win]+' VENCEU A RODADA':'EMPATE';bs='Próxima rodada em '+sec+'s';}}
   else if(m==='d'){const w=RS.win;bt=w?(w===myId()?'VOCÊ VENCEU!':nameOf(w).toUpperCase()+' VENCEU'):'FIM DA PARTIDA';bs='Nova partida em '+sec+'s';}
